@@ -54,3 +54,32 @@ def test_vendor_can_supply_multiple_businesses_and_associate_products(client, se
     )
     assert prod_resp.status_code == 200
     assert b"SUP1-BOLT" in prod_resp.data
+
+
+def test_vendor_service_search_status_and_preferred_filter(app, seeded_env):
+    from app.services.vendor_service import ensure_business_vendor_link, get_vendors_for_business
+
+    with app.app_context():
+        pref = get_vendors_for_business(seeded_env["biz_a"].id, status="preferred")
+        assert len(pref) == 1 and pref[0]["vendor"].id == seeded_env["v1"].id
+
+        search = get_vendors_for_business(seeded_env["biz_a"].id, search="Supplier Two")
+        assert len(search) == 1 and search[0]["vendor"].id == seeded_env["v2"].id
+
+        link1 = ensure_business_vendor_link(seeded_env["biz_a"].id, seeded_env["v3"].id)
+        link2 = ensure_business_vendor_link(seeded_env["biz_a"].id, seeded_env["v3"].id)
+        assert link1.id == link2.id
+
+
+def test_vendor_business_history_isolation(app, seeded_env):
+    from app.services.purchase_order_service import create_purchase_order
+    from app.services.vendor_service import get_vendor_business_history
+
+    with app.app_context():
+        create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Alpha Part", "quantity": 1, "unit_price": 40.0}],
+            {"title": "Alpha Secret Order", "status": "approved"},
+        )
+        hist_b = get_vendor_business_history(seeded_env["biz_b"].id, seeded_env["v1"].id)
+        assert len(hist_b["orders"]) == 0
