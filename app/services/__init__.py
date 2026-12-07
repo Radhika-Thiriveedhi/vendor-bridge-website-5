@@ -2,7 +2,7 @@
 
 from app.services.comparison_service import build_comparison_matrix, select_winning_quotation
 from app.services.delivery_service import create_dispatch_for_order, record_goods_receipt, update_delivery_transit_status
-from app.services.notification_service import log_activity, notify_admins, notify_business_team, notify_user, notify_vendor
+from app.services.notification_service import log_activity, mark_all_notifications_read, notify_admins, notify_business_team, notify_user, notify_vendor
 from app.services.performance_service import get_vendor_performance_metrics, submit_vendor_rating
 from app.services.purchase_order_service import (
     create_po_from_quotation,
@@ -28,6 +28,7 @@ __all__ = [
     "record_goods_receipt",
     "update_delivery_transit_status",
     "log_activity",
+    "mark_all_notifications_read",
     "notify_admins",
     "notify_business_team",
     "notify_user",
