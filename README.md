@@ -2,6 +2,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11-b84a27.svg)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0-1c1917.svg)](https://flask.palletsprojects.com)
+[![Tests](https://img.shields.io/badge/Tests-105_Passing-1f6f54.svg)](#testing--verification)
 [![CI](https://github.com/Radhika-Thiriveedhi/vendor-bridge-website-5/actions/workflows/ci.yml/badge.svg)](https://github.com/Radhika-Thiriveedhi/vendor-bridge-website-5/actions/workflows/ci.yml)
 
 **VendorBridge** is a full-stack multi-tenant procurement and supplier operations web application built with **Python, Flask, SQLAlchemy, Bootstrap 5, Chart.js, and ReportLab**. It connects buyer organizations, purchase managers, suppliers, and platform administrators across the complete procure-to-pay lifecycle.
@@ -92,4 +93,14 @@ When `scripts/seed_data.py` is run locally (default password configured via `VEN
 ```bash
 python -m pytest -v
 python scripts/verify_platform.py
+python scripts/check_quality.py
 ```
+
+---
+
+## Documentation & Governance
+
+- [System Architecture](docs/ARCHITECTURE.md) • [API Reference](docs/API_REFERENCE.md) • [Developer Guide](docs/DEVELOPER_GUIDE.md)
+- [Multi-Tenancy Security](docs/MULTI_TENANCY_SECURITY.md) • [RBAC Matrix](docs/RBAC_MATRIX.md) • [Procurement Workflow](docs/PROCUREMENT_WORKFLOW.md)
+- [Testing Guide](docs/TESTING_GUIDE.md) • [Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md) • [Contributors](CONTRIBUTORS.md)
+- [Contributing Guidelines](CONTRIBUTING.md) • [Code of Conduct](CODE_OF_CONDUCT.md) • [Security Policy](SECURITY.md) • [Changelog](CHANGELOG.md)
