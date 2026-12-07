@@ -156,3 +156,17 @@
   position: relative;
   height: 270px;
 }
+
+.vb-kpi-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.vb-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--vb-shadow-sm);
+}
+
+@media (max-width: 767.98px) {
+  .vb-chart-box {
+    height: 220px;
+  }
+}
