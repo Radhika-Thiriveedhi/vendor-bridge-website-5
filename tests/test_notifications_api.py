@@ -54,3 +54,8 @@ def test_notify_admins_dispatches_to_platform_admins(app, seeded_env):
         sent = notify_admins("Audit Alert", "New vendor pending verification")
         assert len(sent) >= 1
         assert all(n.user_id == seeded_env["admin"].id for n in sent)
+
+
+def test_mark_read_missing_notification_returns_404(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.post("/notifications/999999/read").status_code == 404
