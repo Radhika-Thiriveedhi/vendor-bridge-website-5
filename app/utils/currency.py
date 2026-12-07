@@ -1,5 +1,7 @@
 """Currency formatting and procurement financial calculation helpers."""
 
+SUPPORTED_CURRENCIES = ("USD", "INR", "EUR", "GBP", "AED", "SGD")
+
 CURRENCY_SYMBOLS = {
     "USD": "$",
     "INR": "₹",
@@ -47,3 +49,9 @@ def calculate_financial_totals(
         "shipping_cost": clean_ship,
         "total_amount": total_amount,
     }
+
+
+def normalize_currency_code(code: str | None, default: str = "USD") -> str:
+    """Normalize currency input to a supported uppercase 3-letter ISO code."""
+    cleaned = (code or default).strip().upper()
+    return cleaned if cleaned in CURRENCY_SYMBOLS else default
