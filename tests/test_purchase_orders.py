@@ -181,3 +181,19 @@ def test_po_from_quotation_carries_financial_totals(app, seeded_env):
         # subtotal=150 - 10 = 140; tax 10% = 14; + 20 shipping = 174
         assert po.total_amount == 174.0
         assert po.quotation_id == quote.id
+
+
+def test_vendor_cannot_create_or_cancel_buyer_po(client, app, seeded_env):
+    from app.services.purchase_order_service import create_purchase_order
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Rod", "quantity": 2, "unit_price": 10.0}],
+            {"title": "Vendor Cancel Guard", "status": "approved"},
+        )
+        po_id = po.id
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/purchase-orders/create").status_code == 403
+    assert client.post(f"/purchase-orders/{po_id}/cancel").status_code == 403
