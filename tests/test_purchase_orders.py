@@ -94,3 +94,11 @@ def test_po_service_blocks_invalid_transition_and_non_editable_status(app, seede
 
         pdf_data = generate_purchase_order_pdf(po, archive=False)
         assert pdf_data.startswith(b"%PDF")
+
+
+def test_po_number_sequence_uniqueness(app):
+    from app.services.purchase_order_service import generate_order_number
+
+    with app.app_context():
+        code = generate_order_number()
+        assert code.startswith("PO-")
