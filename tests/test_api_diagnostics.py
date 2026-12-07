@@ -113,3 +113,11 @@ def test_json_apis_require_authentication(client):
     )
     for route in protected:
         assert client.get(route).status_code == 302
+
+
+def test_health_and_stats_attach_security_headers(client):
+    for endpoint in ("/health", "/api/stats"):
+        res = client.get(endpoint)
+        assert res.status_code == 200
+        assert res.headers.get("X-Content-Type-Options") == "nosniff"
+        assert res.headers.get("X-Frame-Options") == "SAMEORIGIN"
