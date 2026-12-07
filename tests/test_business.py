@@ -60,3 +60,8 @@ def test_manager_can_view_business_profile_but_cannot_edit(client, seeded_env):
     assert client.get("/business/").status_code == 200
     assert client.get("/business/edit").status_code == 403
     assert client.post("/business/edit", data={"business_name": "Hack", "email": "x@x.com"}).status_code == 403
+
+
+def test_vendor_cannot_access_buyer_business_profile(client, seeded_env):
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/business/").status_code == 403
