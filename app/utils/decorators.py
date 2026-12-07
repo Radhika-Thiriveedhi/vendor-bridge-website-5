@@ -6,7 +6,7 @@ from flask_login import current_user, login_required
 
 
 def role_required(*roles):
-    """Restrict access to authenticated users holding one of the allowed roles."""
+    """Restrict endpoint access to authenticated users holding one of the allowed roles."""
 
     def decorator(view_func):
         @wraps(view_func)
