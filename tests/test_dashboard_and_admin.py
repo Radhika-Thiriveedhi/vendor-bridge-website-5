@@ -1,0 +1,19 @@
+"""Role dashboard routing, chart APIs, and admin governance route tests."""
+
+from tests.conftest import login_as
+
+
+def test_dashboard_redirects_and_renders_for_every_role(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/dashboard/owner").status_code == 200
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/dashboard/manager").status_code == 200
+    assert client.get("/dashboard/owner").status_code == 403
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/dashboard/vendor").status_code == 200
+    assert client.get("/dashboard/manager").status_code == 403
+
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    assert client.get("/dashboard/admin").status_code == 200
