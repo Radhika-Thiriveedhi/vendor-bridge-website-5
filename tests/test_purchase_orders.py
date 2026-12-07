@@ -1,0 +1,61 @@
+"""Purchase Order creation, approval workflow, PDF download, and business isolation tests."""
+
+from datetime import date, timedelta
+from app.models import PurchaseOrder
+from tests.conftest import login_as
+
+
+def test_purchase_order_workflow_and_pdf_generation(client, app, seeded_env):
+    # Purchase manager submits PO -> status becomes pending_approval
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    create_resp = client.post(
+        "/purchase-orders/create",
+        data={
+            "title": "Bolt Replenishment PO",
+            "vendor_id": seeded_env["v1"].id,
+            "expected_delivery_date": (date.today() + timedelta(days=10)).isoformat(),
+            "payment_terms": "Net 30",
+            "shipping_address": "Dock 1",
+            "tax_rate": "10",
+            "discount_amount": "20",
+            "shipping_cost": "15",
+            "action_mode": "submit",
+            "item_product_id[]": [str(seeded_env["prod_a1"].id)],
+            "item_name[]": ["Steel Bolts"],
+            "item_sku[]": ["SKU-A1"],
+            "item_uom[]": ["box"],
+            "item_quantity[]": ["10"],
+            "item_unit_price[]": ["25.00"],
+        },
+        follow_redirects=True,
+    )
+    assert create_resp.status_code == 200
+    with app.app_context():
+        po = PurchaseOrder.query.filter_by(title="Bolt Replenishment PO").first()
+        assert po is not None
+        assert po.status == "pending_approval"
+        # subtotal=250 - 20 = 230; tax 10%=23; +15 shipping = 268
+        assert po.total_amount == 268.0
+        po_id = po.id
+
+    # Purchase manager cannot approve their own PO
+    assert client.post(f"/purchase-orders/{po_id}/approve").status_code == 403
+
+    # Business B cannot view Business A's PO
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get(f"/purchase-orders/{po_id}").status_code == 403
+    assert client.get(f"/purchase-orders/{po_id}/pdf").status_code == 403
+
+    # Business Owner A approves and sends PO
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    app_resp = client.post(f"/purchase-orders/{po_id}/approve", data={"approval_notes": "Approved for Q2"}, follow_redirects=True)
+    assert app_resp.status_code == 200
+    send_resp = client.post(f"/purchase-orders/{po_id}/send", follow_redirects=True)
+    assert send_resp.status_code == 200
+
+    # Printable HTML & ReportLab PDF download
+    assert client.get(f"/purchase-orders/{po_id}/print").status_code == 200
+    pdf_resp = client.get(f"/purchase-orders/{po_id}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.mimetype == "application/pdf"
+    assert pdf_resp.data.startswith(b"%PDF")

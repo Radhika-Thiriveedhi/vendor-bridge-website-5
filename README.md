@@ -78,13 +78,13 @@ When `scripts/seed_data.py` is run locally (default password configured via `VEN
 
 | Role | Email | Workspace |
 |---|---|---|
-| **Platform Admin** | `admin@vendorbridge.local` | Platform Governance |
-| **Business Owner** | `owner@meridian.local` | Meridian Precision Manufacturing |
-| **Purchase Manager** | `manager@meridian.local` | Meridian Precision Manufacturing |
-| **Business Owner (2nd Tenant)** | `owner@solstice.local` | Solstice Hospitality Supplies |
-| **Vendor 1** | `vendor1@deccansteel.local` | Deccan Steel & Fasteners |
-| **Vendor 2** | `vendor2@kaveripack.local` | Kaveri Paper & Packaging |
-| **Vendor 3** | `vendor3@vanguardtools.local` | Vanguard Industrial Tools |
+| **Platform Admin** | `admin@vendorbridge.com` | Platform Governance |
+| **Business Owner** | `owner@meridianmfg.com` | Meridian Precision Manufacturing |
+| **Purchase Manager** | `manager@meridianmfg.com` | Meridian Precision Manufacturing |
+| **Business Owner (2nd Tenant)** | `owner@solsticehosp.com` | Solstice Hospitality Supplies |
+| **Vendor 1** | `vendor1@deccansteel.com` | Deccan Steel & Fasteners |
+| **Vendor 2** | `vendor2@kaveripack.com` | Kaveri Paper & Packaging |
+| **Vendor 3** | `vendor3@vanguardtools.com` | Vanguard Industrial Tools |
 
 ---
 

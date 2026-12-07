@@ -1,0 +1,52 @@
+"""Vendor quotation submission and privacy isolation tests."""
+
+from datetime import date, timedelta
+from app.models import Quotation
+from app.services.quotation_service import create_quotation_request
+from tests.conftest import login_as
+
+
+def test_invited_vendor_submits_quotation_with_server_totals(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Packaging Tender", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"product_id": seeded_env["prod_a2"].id, "item_name": "Export Cartons", "quantity": 100, "unit_of_measure": "pcs"}],
+            vendor_ids=[seeded_env["v1"].id, seeded_env["v2"].id],
+        )
+        rfq_id = rfq.id
+        item_id = rfq.items[0].id
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    resp = client.post(
+        f"/quotations/submit/{rfq_id}",
+        data={
+            f"unit_price_{item_id}": "3.50",
+            f"lead_time_{item_id}": "5",
+            "delivery_days": "5",
+            "valid_until": (date.today() + timedelta(days=15)).isoformat(),
+            "tax_rate": "10",
+            "discount_amount": "50",
+            "shipping_cost": "25",
+            "payment_terms": "Net 30",
+            "notes": "Includes palletizing",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    with app.app_context():
+        q = Quotation.query.filter_by(request_id=rfq_id, vendor_id=seeded_env["v1"].id).first()
+        assert q is not None
+        # subtotal = 350; discount = 50 -> taxable 300; tax 10% = 30; shipping = 25 -> total = 355
+        assert q.subtotal == 350.0
+        assert q.tax_amount == 30.0
+        assert q.total_amount == 355.0
+
+    # Competing Vendor 2 MUST NOT view Vendor 1's private quotation
+    login_as(client, seeded_env["v2_user"].email, seeded_env["password"])
+    assert client.get(f"/quotations/{q.id}").status_code == 403
+
+    # Business B MUST NOT view Business A's quotation
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get(f"/quotations/{q.id}").status_code == 403

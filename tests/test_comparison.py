@@ -1,0 +1,71 @@
+"""Side-by-side quotation comparison matrix, lowest eligible flagging, and award tests."""
+
+from datetime import date, timedelta
+from app.models import PurchaseOrder, QuotationRequest
+from app.services.comparison_service import build_comparison_matrix
+from app.services.quotation_service import create_quotation_request, submit_vendor_quotation
+from tests.conftest import login_as
+
+
+def test_comparison_flags_lowest_eligible_and_excludes_expired_quote(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Annual Fastener Bid", "deadline": date.today() + timedelta(days=7)},
+            items_data=[{"product_id": seeded_env["prod_a1"].id, "item_name": "Steel Bolts", "quantity": 10, "unit_of_measure": "box"}],
+            vendor_ids=[seeded_env["v1"].id, seeded_env["v2"].id, seeded_env["v3"].id],
+        )
+        iid = rfq.items[0].id
+
+        # Expired cheap quote (should NOT be flagged lowest eligible)
+        q_expired = submit_vendor_quotation(
+            rfq, seeded_env["v3"], {iid: {"unit_price": 15.0}},
+            delivery_days=8, valid_until=date.today() - timedelta(days=1),
+        )
+        # Eligible higher quote
+        q_high = submit_vendor_quotation(
+            rfq, seeded_env["v1"], {iid: {"unit_price": 24.0}},
+            delivery_days=5, valid_until=date.today() + timedelta(days=15),
+        )
+        # Lowest eligible quote
+        q_low = submit_vendor_quotation(
+            rfq, seeded_env["v2"], {iid: {"unit_price": 20.0}},
+            delivery_days=3, valid_until=date.today() + timedelta(days=15),
+        )
+
+        matrix = build_comparison_matrix(rfq)
+        assert matrix["lowest_quotation"].id == q_low.id
+        assert matrix["best_value_quotation"].id == q_low.id
+        assert matrix["eligible_count"] == 2
+        assert matrix["savings_vs_highest"] == 40.0
+        rfq_id = rfq.id
+        q_low_id = q_low.id
+        q_high_id = q_high.id
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    comp_page = client.get(f"/quotations/compare/{rfq_id}")
+    assert comp_page.status_code == 200
+    assert b"Lowest Eligible" in comp_page.data
+
+    award_resp = client.post(
+        f"/quotations/compare/{rfq_id}/award",
+        data={"quotation_id": q_low_id, "decision_notes": "Lowest eligible price and 3-day delivery."},
+        follow_redirects=True,
+    )
+    assert award_resp.status_code == 200
+    assert b"Awarded to" in award_resp.data
+
+    with app.app_context():
+        refreshed_rfq = app.extensions if False else QuotationRequest.query.filter_by(id=rfq_id).first()
+        assert refreshed_rfq.status == "awarded"
+        assert refreshed_rfq.awarded_quotation_id == q_low_id
+
+    # Convert winning quote to Purchase Order in 1 click
+    conv_resp = client.post(f"/quotations/{q_low_id}/convert-to-po", follow_redirects=True)
+    assert conv_resp.status_code == 200
+    with app.app_context():
+        po = PurchaseOrder.query.filter_by(quotation_id=q_low_id).first()
+        assert po is not None
+        assert po.total_amount == 200.0
+        assert po.vendor_id == seeded_env["v2"].id

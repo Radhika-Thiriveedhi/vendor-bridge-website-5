@@ -1,0 +1,73 @@
+"""Platform Admin, vendor ratings, notifications, and error handler tests."""
+
+from app.models import Notification, Vendor, VendorRating
+from tests.conftest import login_as
+
+
+def test_admin_approves_vendor_and_views_logs(client, app, seeded_env):
+    # Register a new pending vendor
+    client.post(
+        "/auth/vendor-register",
+        data={
+            "name": "New Vendor",
+            "email": "pending@newv.example.com",
+            "business_name": "Pending Supply LLC",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+    )
+    client.get("/auth/logout")
+
+    with app.app_context():
+        pending = Vendor.query.filter_by(email="pending@newv.example.com").first()
+        assert pending is not None and pending.status == "pending"
+        vid = pending.id
+
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    assert client.get("/dashboard/admin").status_code == 200
+    assert client.get("/admin/businesses").status_code == 200
+    assert client.get("/admin/activity-logs").status_code == 200
+
+    approve_resp = client.post(f"/admin/vendors/{vid}/approve", follow_redirects=True)
+    assert approve_resp.status_code == 200
+    with app.app_context():
+        refreshed = Vendor.query.filter_by(id=vid).first()
+        assert refreshed.status == "active"
+        assert refreshed.is_verified is True
+
+
+def test_vendor_rating_and_notifications_flow(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    v1_id = seeded_env["v1"].id
+    rate_resp = client.post(
+        f"/ratings/add/{v1_id}",
+        data={
+            "quality_rating": "5",
+            "delivery_rating": "4",
+            "communication_rating": "5",
+            "order_id": "0",
+            "feedback": "Very consistent thread tolerances.",
+        },
+        follow_redirects=True,
+    )
+    assert rate_resp.status_code == 200
+    assert b"4.67" in rate_resp.data or b"4.7" in rate_resp.data
+
+    with app.app_context():
+        rating = VendorRating.query.filter_by(vendor_id=v1_id).first()
+        assert rating is not None and rating.business_id == seeded_env["biz_a"].id
+
+    # Vendor 1 sees the rating notification and can mark it read
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    count_data = client.get("/notifications/count").get_json()
+    assert count_data["unread_count"] >= 1
+    assert client.post("/notifications/mark-all-read", follow_redirects=True).status_code == 200
+    with app.app_context():
+        unread_after = Notification.query.filter_by(user_id=seeded_env["v1_user"].id, is_read=False).count()
+        assert unread_after == 0
+
+
+def test_404_error_page_renders_cleanly(client):
+    resp = client.get("/nonexistent-procurement-route")
+    assert resp.status_code == 404
+    assert b"Record Not Found" in resp.data

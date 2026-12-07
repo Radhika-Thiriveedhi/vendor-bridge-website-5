@@ -1,0 +1,103 @@
+"""Delivery dispatch, partial goods receiving, damaged/missing tracking, and PO closure tests."""
+
+from datetime import date, timedelta
+from app.models import Delivery, PurchaseOrder
+from app.services.purchase_order_service import create_purchase_order
+from tests.conftest import login_as
+
+
+def test_partial_deliveries_and_discrepancy_tracking(client, app, seeded_env):
+    with app.app_context():
+        po = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"product_id": seeded_env["prod_a1"].id, "item_name": "Steel Bolts", "quantity": 100, "unit_price": 20.0}],
+            header_data={"title": "Partial Delivery Test PO", "status": "approved", "expected_delivery_date": date.today() + timedelta(days=7)},
+        )
+        po_id = po.id
+        po_item_id = po.items[0].id
+
+    # Vendor 1 dispatches first 60 units
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    disp1 = client.post(
+        f"/deliveries/dispatch/{po_id}",
+        data={
+            "dispatch_date": date.today().isoformat(),
+            "expected_delivery_date": (date.today() + timedelta(days=3)).isoformat(),
+            "carrier_name": "BlueDart",
+            "tracking_number": "TRK-001",
+            "status": "dispatched",
+            f"dispatch_qty_{po_item_id}": "60",
+        },
+        follow_redirects=True,
+    )
+    assert disp1.status_code == 200
+    with app.app_context():
+        dlv1 = Delivery.query.filter_by(order_id=po_id).first()
+        assert dlv1 is not None
+        dlv1_id = dlv1.id
+        d1_item_id = dlv1.items[0].id
+
+    # Buyer receives 58 good + 2 damaged -> PO status becomes partially_received
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    rec1 = client.post(
+        f"/deliveries/{dlv1_id}/receive",
+        data={
+            "delivery_date": date.today().isoformat(),
+            "receiving_notes": "2 boxes crushed in transit",
+            f"received_{d1_item_id}": "58",
+            f"damaged_{d1_item_id}": "2",
+            f"missing_{d1_item_id}": "0",
+            f"remarks_{d1_item_id}": "2 dented boxes",
+        },
+        follow_redirects=True,
+    )
+    assert rec1.status_code == 200
+    with app.app_context():
+        po_ref = PurchaseOrder.query.filter_by(id=po_id).first()
+        assert po_ref.status == "partially_received"
+        assert po_ref.items[0].received_quantity == 58.0
+        dlv1_ref = Delivery.query.filter_by(id=dlv1_id).first()
+        assert dlv1_ref.status == "issue_reported"
+        assert dlv1_ref.has_discrepancies is True
+
+    # Vendor 1 dispatches remaining 42 units
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    disp2 = client.post(
+        f"/deliveries/dispatch/{po_id}",
+        data={
+            "dispatch_date": date.today().isoformat(),
+            "expected_delivery_date": (date.today() + timedelta(days=2)).isoformat(),
+            "carrier_name": "BlueDart",
+            "tracking_number": "TRK-002",
+            "status": "delivered",
+            f"dispatch_qty_{po_item_id}": "42",
+        },
+        follow_redirects=True,
+    )
+    assert disp2.status_code == 200
+    with app.app_context():
+        dlv2 = Delivery.query.filter_by(tracking_number="TRK-002").first()
+        dlv2_id = dlv2.id
+        d2_item_id = dlv2.items[0].id
+
+    # Buyer receives remaining 42 and closes PO
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    rec2 = client.post(
+        f"/deliveries/{dlv2_id}/receive",
+        data={
+            "delivery_date": date.today().isoformat(),
+            "receiving_notes": "Replacement complete",
+            "close_order": "y",
+            f"received_{d2_item_id}": "42",
+            f"damaged_{d2_item_id}": "0",
+            f"missing_{d2_item_id}": "0",
+        },
+        follow_redirects=True,
+    )
+    assert rec2.status_code == 200
+    with app.app_context():
+        po_final = PurchaseOrder.query.filter_by(id=po_id).first()
+        assert po_final.status == "closed"
+        assert po_final.items[0].received_quantity == 100.0

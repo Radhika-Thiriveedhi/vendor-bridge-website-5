@@ -1,0 +1,41 @@
+"""Procurement analytics, report views, JSON summaries, and CSV/PDF export tests."""
+
+from app.services.purchase_order_service import create_purchase_order
+from tests.conftest import login_as
+
+
+def test_reports_views_and_csv_pdf_exports(client, app, seeded_env):
+    with app.app_context():
+        create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"product_id": seeded_env["prod_a1"].id, "item_name": "Steel Bolts", "quantity": 10, "unit_price": 50.0}],
+            header_data={"title": "Q1 Spend PO", "status": "approved"},
+        )
+        create_purchase_order(
+            business_id=seeded_env["biz_b"].id,
+            created_by_user=seeded_env["owner_b"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Beta Exclusive Item", "quantity": 5, "unit_price": 999.0}],
+            header_data={"title": "Beta Secret PO", "status": "approved"},
+        )
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    for route in ("/reports/", "/reports/spending", "/reports/vendors", "/reports/quotations", "/reports/deliveries"):
+        r = client.get(route)
+        assert r.status_code == 200
+        assert b"Beta Secret PO" not in r.data
+
+    summary = client.get("/reports/api/summary").get_json()
+    assert summary["total_spend"] == 500.0
+
+    for rep_type in ("spending", "vendor", "quotation", "delivery"):
+        csv_resp = client.get(f"/reports/export/{rep_type}/csv")
+        assert csv_resp.status_code == 200
+        assert "text/csv" in csv_resp.mimetype
+
+        pdf_resp = client.get(f"/reports/export/{rep_type}/pdf")
+        assert pdf_resp.status_code == 200
+        assert pdf_resp.mimetype == "application/pdf"
+        assert pdf_resp.data.startswith(b"%PDF")

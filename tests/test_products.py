@@ -1,0 +1,48 @@
+"""Product catalog, categories, and product isolation tests."""
+
+from app.models import Category, Product
+from tests.conftest import login_as
+
+
+def test_create_category_and_product(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    cat_resp = client.post(
+        "/categories/",
+        data={"name": "Electrical Motors", "description": "AC/DC industrial motors"},
+        follow_redirects=True,
+    )
+    assert cat_resp.status_code == 200
+    assert b"Electrical Motors" in cat_resp.data
+
+    with app.app_context():
+        cat = Category.query.filter_by(name="Electrical Motors").first()
+        assert cat is not None
+
+    prod_resp = client.post(
+        "/products/add",
+        data={
+            "sku": "MTR-300",
+            "name": "3HP Induction Motor",
+            "category_id": cat.id,
+            "vendor_id": seeded_env["v1"].id,
+            "unit_of_measure": "pcs",
+            "reference_price": 240.0,
+            "min_order_qty": 2,
+            "description": "High efficiency IE3 motor",
+            "is_active": "y",
+        },
+        follow_redirects=True,
+    )
+    assert prod_resp.status_code == 200
+    assert b"3HP Induction Motor" in prod_resp.data
+
+    api_resp = client.get("/products/api/list")
+    assert api_resp.status_code == 200
+    skus = [row["sku"] for row in api_resp.get_json()]
+    assert "MTR-300" in skus
+
+
+def test_business_b_cannot_edit_business_a_product(client, seeded_env):
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    resp = client.get(f"/products/{seeded_env['prod_a1'].id}/edit")
+    assert resp.status_code == 403

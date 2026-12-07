@@ -1,0 +1,91 @@
+"""Authentication, registration, password reset, and role-guard tests."""
+
+from app.models import Business, User, Vendor
+from tests.conftest import login_as
+
+
+def test_business_registration_creates_owner_and_business(client, app):
+    resp = client.post(
+        "/auth/register",
+        data={
+            "name": "Priya Owner",
+            "email": "priya@newco.example.com",
+            "business_name": "NewCo Industries",
+            "industry": "Packaging",
+            "city": "Pune",
+            "country": "India",
+            "currency": "USD",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"NewCo Industries" in resp.data
+    with app.app_context():
+        user = User.query.filter_by(email="priya@newco.example.com").first()
+        assert user is not None and user.role == "business_owner"
+        biz = Business.query.filter_by(owner_id=user.id).first()
+        assert biz is not None and biz.business_name == "NewCo Industries"
+
+
+def test_vendor_registration_creates_pending_vendor(client, app):
+    resp = client.post(
+        "/auth/vendor-register",
+        data={
+            "name": "Rohan Supplier",
+            "email": "rohan@supply.example.com",
+            "business_name": "Rohan Packaging Co",
+            "category_focus": "Cartons",
+            "city": "Chennai",
+            "country": "India",
+            "payment_terms": "Net 30",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Rohan Packaging Co" in resp.data
+    with app.app_context():
+        vendor = Vendor.query.filter_by(email="rohan@supply.example.com").first()
+        assert vendor is not None
+        assert vendor.status == "pending"
+        assert vendor.is_verified is False
+
+
+def test_invalid_login_and_duplicate_email_rejected(client, seeded_env):
+    bad_login = client.post(
+        "/auth/login",
+        data={"email": "ownera@example.com", "password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+    assert b"Invalid email or password" in bad_login.data
+
+    dup = client.post(
+        "/auth/register",
+        data={
+            "name": "Duplicate",
+            "email": "ownera@example.com",
+            "business_name": "Dup Corp",
+            "currency": "USD",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+    )
+    assert dup.status_code == 400
+    assert b"already exists" in dup.data
+
+
+def test_role_based_access_guards_and_profile_update(client, seeded_env):
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/admin/users").status_code == 403
+    assert client.get("/business/members/").status_code == 403
+
+    prof = client.post(
+        "/profile/edit",
+        data={"name": "Vendor One Updated", "phone": "9998887776", "job_title": "Lead Rep"},
+        follow_redirects=True,
+    )
+    assert prof.status_code == 200
+    assert b"Vendor One Updated" in prof.data

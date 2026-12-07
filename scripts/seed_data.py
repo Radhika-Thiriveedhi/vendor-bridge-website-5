@@ -33,33 +33,33 @@ def seed_demo_data() -> None:
 
     with app.app_context():
         db.create_all()
-        if User.query.filter_by(email="admin@vendorbridge.local").first():
+        if User.query.filter_by(email="admin@vendorbridge.com").first():
             print("Demo data already seeded. Skipping duplicate creation.")
             return
 
         # 1. Users
-        admin = User(name="Radhika Admin", email="admin@vendorbridge.local", role="admin", job_title="Platform Administrator")
+        admin = User(name="Radhika Admin", email="admin@vendorbridge.com", role="admin", job_title="Platform Administrator")
         admin.set_password(demo_pass)
 
-        owner_a = User(name="Ananya Sharma", email="owner@meridian.local", role="business_owner", job_title="Managing Director", phone="+91 98400 10001")
+        owner_a = User(name="Ananya Sharma", email="owner@meridianmfg.com", role="business_owner", job_title="Managing Director", phone="+91 98400 10001")
         owner_a.set_password(demo_pass)
 
-        manager_a = User(name="Vikram Rao", email="manager@meridian.local", role="purchase_manager", job_title="Senior Purchase Manager", phone="+91 98400 10002")
+        manager_a = User(name="Vikram Rao", email="manager@meridianmfg.com", role="purchase_manager", job_title="Senior Purchase Manager", phone="+91 98400 10002")
         manager_a.set_password(demo_pass)
 
-        owner_b = User(name="Meera Nair", email="owner@solstice.local", role="business_owner", job_title="Procurement Head", phone="+91 98400 20001")
+        owner_b = User(name="Meera Nair", email="owner@solsticehosp.com", role="business_owner", job_title="Procurement Head", phone="+91 98400 20001")
         owner_b.set_password(demo_pass)
 
-        v1_user = User(name="Karthik Reddy", email="vendor1@deccansteel.local", role="vendor", job_title="Sales Director", phone="+91 98400 30001")
+        v1_user = User(name="Karthik Reddy", email="vendor1@deccansteel.com", role="vendor", job_title="Sales Director", phone="+91 98400 30001")
         v1_user.set_password(demo_pass)
 
-        v2_user = User(name="Priya Deshmukh", email="vendor2@kaveripack.local", role="vendor", job_title="Key Account Lead", phone="+91 98400 30002")
+        v2_user = User(name="Priya Deshmukh", email="vendor2@kaveripack.com", role="vendor", job_title="Key Account Lead", phone="+91 98400 30002")
         v2_user.set_password(demo_pass)
 
-        v3_user = User(name="Arjun Verma", email="vendor3@vanguardtools.local", role="vendor", job_title="Commercial Manager", phone="+91 98400 30003")
+        v3_user = User(name="Arjun Verma", email="vendor3@vanguardtools.com", role="vendor", job_title="Commercial Manager", phone="+91 98400 30003")
         v3_user.set_password(demo_pass)
 
-        v4_user = User(name="Suresh Menon", email="pending_vendor@suryalogistics.local", role="vendor", job_title="Director")
+        v4_user = User(name="Suresh Menon", email="pending_vendor@suryalogistics.com", role="vendor", job_title="Director")
         v4_user.set_password(demo_pass)
 
         db.session.add_all([admin, owner_a, manager_a, owner_b, v1_user, v2_user, v3_user, v4_user])
@@ -72,7 +72,7 @@ def seed_demo_data() -> None:
             registration_number="CIN-U29100TG2021PTC01",
             tax_id="36AABCM4821K1Z9",
             industry="Industrial Manufacturing",
-            email="procurement@meridian.local",
+            email="procurement@meridianmfg.com",
             phone="+91 40 2311 4500",
             address="Plot 42, Jeedimetla Industrial Estate, Phase II",
             city="Hyderabad",
@@ -86,7 +86,7 @@ def seed_demo_data() -> None:
             registration_number="LLPIN-AAH-9921",
             tax_id="29AABCS7712M1Z2",
             industry="Hospitality & Facilities",
-            email="buying@solstice.local",
+            email="buying@solsticehosp.com",
             phone="+91 80 4412 8800",
             address="18 Residency Road, Shanthala Nagar",
             city="Bengaluru",
@@ -109,7 +109,7 @@ def seed_demo_data() -> None:
             business_name="Deccan Steel & Fasteners",
             registration_number="U27100TG2018PTC112",
             tax_id="36AABCD1122E1Z4",
-            email="vendor1@deccansteel.local",
+            email="vendor1@deccansteel.com",
             phone="+91 40 2788 1200",
             address="Balanagar Industrial Park, Unit 7",
             city="Hyderabad",
@@ -126,7 +126,7 @@ def seed_demo_data() -> None:
             business_name="Kaveri Paper & Packaging",
             registration_number="U21000KA2019PTC445",
             tax_id="29AABCK3344H1Z1",
-            email="vendor2@kaveripack.local",
+            email="vendor2@kaveripack.com",
             phone="+91 80 2234 5678",
             address="Peenya Industrial Area, Stage III",
             city="Bengaluru",
@@ -143,7 +143,7 @@ def seed_demo_data() -> None:
             business_name="Vanguard Industrial Tools",
             registration_number="U29200MH2017PTC890",
             tax_id="27AABCV9087P1Z7",
-            email="vendor3@vanguardtools.local",
+            email="vendor3@vanguardtools.com",
             phone="+91 22 4901 3300",
             address="MIDC Andheri East, Sector 4",
             city="Mumbai",
@@ -158,7 +158,7 @@ def seed_demo_data() -> None:
         v4 = Vendor(
             user_id=v4_user.id,
             business_name="Surya Logistics & Hardware",
-            email="pending_vendor@suryalogistics.local",
+            email="pending_vendor@suryalogistics.com",
             city="Chennai",
             country="India",
             category_focus="Pallet Racking & Fleet Consumables",
