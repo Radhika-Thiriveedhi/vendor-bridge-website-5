@@ -101,3 +101,28 @@ def test_partial_deliveries_and_discrepancy_tracking(client, app, seeded_env):
         po_final = PurchaseOrder.query.filter_by(id=po_id).first()
         assert po_final.status == "closed"
         assert po_final.items[0].received_quantity == 100.0
+
+
+def test_dispatch_rejects_unapproved_or_cancelled_orders(app, seeded_env):
+    import pytest
+    from app.services.delivery_service import create_dispatch_for_order
+
+    with app.app_context():
+        for bad_status in ("draft", "pending_approval", "rejected", "cancelled"):
+            po = create_purchase_order(
+                business_id=seeded_env["biz_a"].id,
+                created_by_user=seeded_env["manager_a"],
+                vendor_id=seeded_env["v1"].id,
+                items_data=[{"item_name": "Valve", "quantity": 4, "unit_price": 30.0}],
+                header_data={"title": f"Order {bad_status}", "status": bad_status},
+            )
+            with pytest.raises(ValueError, match="approved or issued"):
+                create_dispatch_for_order(po, seeded_env["v1_user"], {})
+
+
+def test_generate_delivery_number_format(app):
+    from app.services.delivery_service import generate_delivery_number
+
+    with app.app_context():
+        num = generate_delivery_number()
+        assert num.startswith("DLV-")
