@@ -1,0 +1,52 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables & local secrets
+.env
+.env.local
+instance/.secret_key
+
+# SQLite databases
+instance/*.db
+instance/*.db-journal
+instance/*.sqlite
+instance/*.sqlite3
+*.db
+
+# Testing & coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+.tox/
+
+# Generated exports & user uploads
+exports/quotations/*
+!exports/quotations/.gitkeep
+exports/purchase_orders/*
+!exports/purchase_orders/.gitkeep
+exports/reports/*
+!exports/reports/.gitkeep
+uploads/vendor_documents/*
+!uploads/vendor_documents/.gitkeep
+uploads/product_images/*
+!uploads/product_images/.gitkeep
+uploads/business_documents/*
+!uploads/business_documents/.gitkeep
+
+# Build & IDE files
+dist/
+build/
+*.egg-info/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
