@@ -130,3 +130,8 @@ def test_rfq_is_vendor_invited_and_status_helpers(app, seeded_env):
         assert rfq.is_vendor_invited(seeded_env["v3"].id) is False
         close_quotation_request(rfq, seeded_env["manager_a"].id)
         assert rfq.status == "closed"
+
+
+def test_rfq_route_404_on_missing_id(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/rfqs/999999").status_code == 404
