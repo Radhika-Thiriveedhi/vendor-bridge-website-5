@@ -6,9 +6,13 @@
     const chosenLabel = document.getElementById('awardSelectedLabel');
     const awardPanel = document.getElementById('awardDecisionPanel');
 
+    const summaryCards = document.querySelectorAll('.vb-quote-summary-card');
     selectBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (targetInput) targetInput.value = btn.dataset.quoteId || '';
+        summaryCards.forEach(function (c) { c.classList.remove('is-selected'); });
+        const parentCard = btn.closest('.vb-quote-summary-card');
+        if (parentCard) parentCard.classList.add('is-selected');
         if (chosenLabel) {
           chosenLabel.textContent = (btn.dataset.quoteNumber || '') + ' — ' + (btn.dataset.vendorName || '');
         }
