@@ -102,3 +102,28 @@ def test_po_number_sequence_uniqueness(app):
     with app.app_context():
         code = generate_order_number()
         assert code.startswith("PO-")
+
+
+def test_po_draft_creation_hidden_from_vendor_until_issued(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    client.post(
+        "/purchase-orders/create",
+        data={
+            "title": "Internal Draft Order",
+            "vendor_id": seeded_env["v1"].id,
+            "action_mode": "draft",
+            "item_product_id[]": [str(seeded_env["prod_a1"].id)],
+            "item_name[]": ["Steel Bolts"],
+            "item_uom[]": ["box"],
+            "item_quantity[]": ["3"],
+            "item_unit_price[]": ["25.00"],
+        },
+        follow_redirects=True,
+    )
+    with app.app_context():
+        draft = PurchaseOrder.query.filter_by(title="Internal Draft Order").first()
+        assert draft is not None and draft.status == "draft"
+        draft_id = draft.id
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get(f"/purchase-orders/{draft_id}").status_code == 403
