@@ -190,3 +190,21 @@ def test_delivery_partial_receipt_updates_condition_and_po_status(app, seeded_en
         record_goods_receipt(dlv, seeded_env["manager_a"], {dlv.items[0].id: {"received_quantity": 25.0}})
         assert dlv.items[0].condition_status == "partial"
         assert po.status == "partially_received"
+
+
+def test_delivery_missing_quantity_triggers_issue_reported_flag(app, seeded_env):
+    from app.services.delivery_service import create_dispatch_for_order, record_goods_receipt
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Valve", "quantity": 10, "unit_price": 15.0}],
+            {"title": "Shortage Flag PO", "status": "approved"},
+        )
+        dlv = create_dispatch_for_order(po, seeded_env["v1_user"], {"carrier_name": "DHL"})
+        record_goods_receipt(
+            dlv, seeded_env["manager_a"],
+            {dlv.items[0].id: {"received_quantity": 8.0, "damaged_quantity": 0.0, "missing_quantity": 2.0}},
+        )
+        assert dlv.status == "issue_reported"
+        assert dlv.items[0].condition_status == "missing"
