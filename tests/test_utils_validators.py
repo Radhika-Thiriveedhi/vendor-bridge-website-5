@@ -45,3 +45,14 @@ def test_validators_slug_rating_truncate_and_search():
     assert truncate_text("A" * 30, 10) == "AAAAAAA..."
     assert sanitize_search_query("  brass   valves  ") == "brass valves"
     assert sanitize_search_query(None) == ""
+
+
+def test_file_handler_extensions_and_allowlist(app):
+    from app.utils.file_handler import allowed_file, get_file_extension
+
+    assert get_file_extension("INVOICE.PDF") == "pdf"
+    assert get_file_extension("README") == ""
+    with app.app_context():
+        assert allowed_file("Compliance.PDF") is True
+        assert allowed_file("script.sh") is False
+        assert allowed_file("noext") is False
