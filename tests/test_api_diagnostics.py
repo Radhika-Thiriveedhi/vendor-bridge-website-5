@@ -90,3 +90,12 @@ def test_ratings_api_summary_for_procurement_team(client, seeded_env):
 
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get("/ratings/api/summary").status_code == 403
+
+
+def test_business_api_members_owner_only(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    res = client.get("/business/api/members")
+    assert res.status_code == 200 and len(res.get_json()) >= 2
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/business/api/members").status_code == 403
