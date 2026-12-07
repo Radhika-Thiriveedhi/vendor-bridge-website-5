@@ -36,3 +36,9 @@ def test_full_procure_to_pay_lifecycle(client, app, seeded_env):
 
         assert po.status == "closed"
         assert seeded_env["v2"].average_rating == 5.0
+
+
+def test_e2e_cross_tenant_verification_apis(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/reports/api/summary").status_code == 200
+    assert client.get("/vendors/api/list").status_code == 200
