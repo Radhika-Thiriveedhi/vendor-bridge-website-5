@@ -1,4 +1,7 @@
-/* VendorBridge — Dynamic RFQ Builder & Vendor Quote Total Calculator */
+/**
+ * VendorBridge — Dynamic RFQ Builder & Vendor Quote Total Calculator
+ * Wires dynamic product row templates and vendor bid calculation.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     // 1. Dynamic RFQ Line Items (create_request.html)
