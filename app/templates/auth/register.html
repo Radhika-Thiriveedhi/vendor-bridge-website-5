@@ -44,16 +44,7 @@
               {{ form.currency.label(class="form-label fw-semibold small") }}
               {{ form.currency(class="form-select") }}
             </div>
-            <div class="col-md-6">
-              {{ form.password.label(class="form-label fw-semibold small") }}
-              {{ form.password(class="form-control") }}
-              {% for err in form.password.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
-            </div>
-            <div class="col-md-6">
-              {{ form.confirm_password.label(class="form-label fw-semibold small") }}
-              {{ form.confirm_password(class="form-control") }}
-              {% for err in form.confirm_password.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
-            </div>
+            {% include "auth/_password_fields.html" %}
           </div>
           <div class="mt-4 d-flex justify-content-between align-items-center">
             <a href="{{ url_for('auth.vendor_register') }}" class="small">Are you a supplier? Register as Vendor</a>

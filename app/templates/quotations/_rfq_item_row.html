@@ -1,0 +1,15 @@
+<tr>
+  <td>
+    <select name="item_product_id[]" class="form-select form-select-sm rfq-product-select">
+      <option value="">-- Custom Item --</option>
+      {% for p in products %}
+        <option value="{{ p.id }}" data-name="{{ p.name }}" data-uom="{{ p.unit_of_measure }}" data-price="{{ p.reference_price }}">{{ p.sku }} — {{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </td>
+  <td><input type="text" name="item_name[]" class="form-control form-control-sm rfq-item-name" required placeholder="Item description"></td>
+  <td style="max-width:95px;"><input type="number" step="0.01" min="0.01" name="item_quantity[]" class="form-control form-control-sm" value="{{ default_qty|default(1) }}" required></td>
+  <td style="max-width:90px;"><input type="text" name="item_uom[]" class="form-control form-control-sm rfq-item-uom" value="pcs"></td>
+  <td style="max-width:110px;"><input type="number" step="0.01" min="0" name="item_target_price[]" class="form-control form-control-sm rfq-item-target" placeholder="0.00"></td>
+  <td><button type="button" class="btn btn-sm btn-sand remove-row-btn">&times;</button></td>
+</tr>

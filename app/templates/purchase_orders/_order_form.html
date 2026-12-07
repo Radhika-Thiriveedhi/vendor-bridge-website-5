@@ -1,0 +1,73 @@
+<form method="POST" id="purchaseOrderForm">
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="vb-card p-4 mb-4">
+        {% if not is_edit %}<h5 class="fw-bold mb-3">Order Header</h5>{% endif %}
+        <div class="row g-3">
+          <div class="col-md-6">{{ form.title.label(class="form-label fw-semibold small") }}{{ form.title(class="form-control", placeholder=title_placeholder|default('')) }}</div>
+          <div class="col-md-6">{{ form.vendor_id.label(class="form-label fw-semibold small") }}{{ form.vendor_id(class="form-select") }}</div>
+          <div class="col-md-4">{{ form.expected_delivery_date.label(class="form-label fw-semibold small") }}{{ form.expected_delivery_date(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.payment_terms.label(class="form-label fw-semibold small") }}{{ form.payment_terms(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.tax_rate.label(class="form-label fw-semibold small") }}{{ form.tax_rate(class="form-control") }}</div>
+          <div class="col-md-6">{{ form.discount_amount.label(class="form-label fw-semibold small") }}{{ form.discount_amount(class="form-control") }}</div>
+          <div class="col-md-6">{{ form.shipping_cost.label(class="form-label fw-semibold small") }}{{ form.shipping_cost(class="form-control") }}</div>
+          <div class="col-12">{{ form.shipping_address.label(class="form-label fw-semibold small") }}{{ form.shipping_address(class="form-control", rows=2) }}</div>
+          <div class="col-12">{{ form.notes.label(class="form-label fw-semibold small") }}{{ form.notes(class="form-control", rows=2) }}</div>
+        </div>
+      </div>
+
+      <div class="vb-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Order Line Items</h5>
+          <button type="button" id="addPoItemBtn" class="btn btn-sand btn-sm"><i class="bi bi-plus"></i> Add Item</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table vb-table">
+            <thead><tr><th>Product</th><th>Item Name *</th><th>SKU</th><th>Qty</th><th>UOM</th><th>Unit Price</th><th class="text-end">Line Total</th><th></th></tr></thead>
+            <tbody id="poItemsBody">
+              {% if is_edit %}
+                {% for item in order.items %}
+                  {% include "purchase_orders/_po_item_row.html" %}
+                {% endfor %}
+              {% else %}
+                {% set item = none %}
+                {% include "purchase_orders/_po_item_row.html" %}
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+        <template id="poItemTemplate">
+          {% set item = none %}
+          {% include "purchase_orders/_po_item_row.html" %}
+        </template>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="vb-po-summary-box {% if not is_edit %}sticky-top{% endif %}" {% if not is_edit %}style="top:84px;"{% endif %}>
+        <h5 class="fw-bold mb-3">{% if is_edit %}Updated Totals{% else %}Order Totals ({{ business.currency }}){% endif %}</h5>
+        <div class="d-flex justify-content-between small mb-2"><span>Subtotal</span><span id="poSubtotalPreview" class="mono fw-semibold">0.00</span></div>
+        <div class="d-flex justify-content-between small mb-2"><span>Estimated Tax</span><span id="poTaxPreview" class="mono">0.00</span></div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <span class="fw-bold">Grand Total</span>
+          <span id="poGrandPreview" class="vb-po-grand-total">0.00</span>
+        </div>
+        <div class="d-grid gap-2">
+          {% if is_edit %}
+            <button type="submit" name="action_mode" value="submit" class="btn btn-primary">Save &amp; Submit for Approval</button>
+            <a href="{{ url_for('purchase_orders.order_details', order_id=order.id) }}" class="btn btn-sand">Cancel</a>
+          {% else %}
+            {% if current_user.role == 'business_owner' %}
+              <button type="submit" name="action_mode" value="approve" class="btn btn-primary">Create &amp; Approve PO</button>
+            {% else %}
+              <button type="submit" name="action_mode" value="submit" class="btn btn-primary">Submit for Owner Approval</button>
+            {% endif %}
+            <button type="submit" name="action_mode" value="draft" class="btn btn-sand">Save as Draft</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
