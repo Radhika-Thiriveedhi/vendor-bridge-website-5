@@ -99,3 +99,17 @@ def test_business_api_members_owner_only(client, seeded_env):
 
     login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
     assert client.get("/business/api/members").status_code == 403
+
+
+def test_json_apis_require_authentication(client):
+    protected = (
+        "/categories/api/list",
+        "/rfqs/api/list",
+        "/purchase-orders/api/list",
+        "/deliveries/api/list",
+        "/ratings/api/summary",
+        "/business/api/members",
+        "/notifications/count",
+    )
+    for route in protected:
+        assert client.get(route).status_code == 302
