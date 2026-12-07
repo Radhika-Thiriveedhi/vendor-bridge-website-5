@@ -162,3 +162,9 @@ def test_vendor_profile_edit_and_logout_redirect(client, seeded_env):
     assert client.get("/profile").status_code == 200
     out = client.get("/auth/logout", follow_redirects=False)
     assert out.status_code == 302
+
+
+def test_forgot_password_renders_form_on_get(client):
+    res = client.get("/auth/forgot-password")
+    assert res.status_code == 200
+    assert b"Reset Password" in res.data or b"Password" in res.data
