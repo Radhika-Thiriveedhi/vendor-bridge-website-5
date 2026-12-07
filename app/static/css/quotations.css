@@ -43,3 +43,10 @@
   border: 2px solid var(--vb-primary);
   background: #fff9f6;
 }
+
+.vb-compare-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #faf8f3;
+}
