@@ -42,3 +42,8 @@
     box-shadow: none !important;
   }
 }
+
+.vb-po-summary-box {
+  position: sticky;
+  top: 1.25rem;
+}
