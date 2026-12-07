@@ -50,3 +50,24 @@ def test_invited_vendor_submits_quotation_with_server_totals(client, app, seeded
     # Business B MUST NOT view Business A's quotation
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert client.get(f"/quotations/{q.id}").status_code == 403
+
+
+def test_quotation_service_blocks_uninvited_and_closed_rfqs(app, seeded_env):
+    import pytest
+    from app.services.quotation_service import close_quotation_request, submit_vendor_quotation
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Closed Guard RFQ", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Copper Gasket", "quantity": 25}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        iid = rfq.items[0].id
+        with pytest.raises(PermissionError, match="not invited"):
+            submit_vendor_quotation(rfq, seeded_env["v3"], {iid: {"unit_price": 5.0}})
+
+        close_quotation_request(rfq, seeded_env["manager_a"].id)
+        with pytest.raises(ValueError, match="no longer accepting"):
+            submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 5.0}})
