@@ -1,6 +1,6 @@
 """Utility exports for VendorBridge."""
 
-from app.utils.currency import calculate_financial_totals, currency_symbol, format_currency
+from app.utils.currency import SUPPORTED_CURRENCIES, calculate_financial_totals, currency_symbol, format_currency, normalize_currency_code
 from app.utils.decorators import (
     admin_required,
     business_owner_required,
@@ -23,7 +23,9 @@ from app.utils.validators import parse_date, safe_float, safe_int, slugify_text,
 __all__ = [
     "calculate_financial_totals",
     "currency_symbol",
+    "SUPPORTED_CURRENCIES",
     "format_currency",
+    "normalize_currency_code",
     "admin_required",
     "business_owner_required",
     "procurement_team_required",
