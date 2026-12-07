@@ -31,3 +31,7 @@
     font-size: 1.35rem;
   }
 }
+
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+}
