@@ -18,3 +18,14 @@
   border-radius: var(--vb-radius-md);
   padding: 1.25rem;
 }
+
+.vb-report-tabs .nav-link:focus-visible {
+  outline: 2px solid var(--vb-primary);
+  outline-offset: 2px;
+}
+
+@media print {
+  .vb-report-tabs, .btn {
+    display: none !important;
+  }
+}
