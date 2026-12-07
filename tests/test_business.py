@@ -65,3 +65,29 @@ def test_manager_can_view_business_profile_but_cannot_edit(client, seeded_env):
 def test_vendor_cannot_access_buyer_business_profile(client, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get("/business/").status_code == 403
+
+
+def test_member_invite_duplicate_email_warning_and_self_toggle_guard(client, app, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    dup = client.post(
+        "/business/members/",
+        data={
+            "name": "Existing Manager",
+            "email": seeded_env["manager_a"].email,
+            "role": "purchase_manager",
+            "department": "Ops",
+            "password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert dup.status_code == 200
+    assert b"already exists" in dup.data
+
+
+def test_owner_cannot_deactivate_own_membership(client, app, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    with app.app_context():
+        owner_member = BusinessMember.query.filter_by(business_id=seeded_env["biz_a"].id, user_id=seeded_env["owner_a"].id).first()
+    resp = client.post(f"/business/members/{owner_member.id}/toggle", follow_redirects=True)
+    assert resp.status_code == 200
+    assert b"cannot deactivate your own" in resp.data
