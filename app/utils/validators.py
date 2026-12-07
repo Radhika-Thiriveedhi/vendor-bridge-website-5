@@ -61,3 +61,16 @@ def truncate_text(text: str | None, max_len: int = 80) -> str:
     if len(clean) <= max_len:
         return clean
     return clean[: max_len - 3].rstrip() + "..."
+
+
+def clamp_percentage(value, default: float = 0.0) -> float:
+    """Parse numeric percentage safely and clamp strictly within 0..100."""
+    parsed = safe_float(value, default=default, minimum=0.0)
+    return min(100.0, parsed)
+
+
+def is_valid_email_format(email: str | None) -> bool:
+    """Perform lightweight syntax check for standard email addresses."""
+    if not email or not isinstance(email, str):
+        return False
+    return bool(re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email.strip()))
