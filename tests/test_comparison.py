@@ -127,3 +127,20 @@ def test_select_winning_quotation_rejects_mismatched_rfq(app, seeded_env):
         q_from_1 = submit_vendor_quotation(rfq1, seeded_env["v1"], {rfq1.items[0].id: {"unit_price": 10.0}})
         with pytest.raises(ValueError, match="does not belong"):
             select_winning_quotation(rfq2, q_from_1, seeded_env["manager_a"].id)
+
+
+def test_comparison_breaks_price_tie_by_delivery_days(app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Tie Break RFQ", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Washer", "quantity": 10}],
+            vendor_ids=[seeded_env["v1"].id, seeded_env["v2"].id],
+        )
+        iid = rfq.items[0].id
+        submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 10.0}}, delivery_days=9)
+        q_fast = submit_vendor_quotation(rfq, seeded_env["v2"], {iid: {"unit_price": 10.0}}, delivery_days=2)
+        matrix = build_comparison_matrix(rfq)
+        assert matrix["lowest_quotation"].id == q_fast.id
+        assert matrix["best_value_quotation"].id == q_fast.id
