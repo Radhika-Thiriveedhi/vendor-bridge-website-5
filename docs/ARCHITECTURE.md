@@ -10,3 +10,7 @@ VendorBridge uses a modular Flask Application Factory architecture with clean se
   - `delivery_service.py`: Tracks dispatches, computes cumulative partial receipts across shipments, flags damaged/missing items, and updates PO completion state.
   - `report_service.py`: Aggregates monthly spend, vendor breakdown, RFQ savings, and generates CSV/PDF reports.
 - **Tenant Isolation (`app/utils/permissions.py`)**: Enforces strict business scoping on every business-specific record and restricts vendors to RFQs explicitly invited via `QuotationRequestVendor`.
+
+## Frontend Modules (`app/static/`)
+- **Stylesheets**: Modular tokens and print layouts across `style.css`, `dashboard.css`, `purchase_orders.css`, `quotations.css`, `reports.css`, `vendors.css`, and `responsive.css`.
+- **Scripts**: Vanilla ES6 helpers in `main.js`, `charts.js`, `comparison.js`, `dashboard.js`, `delivery.js`, `purchase_order.js`, `quotation.js`, and `vendor.js`.
