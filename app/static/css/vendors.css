@@ -51,3 +51,7 @@
 .vb-vendor-card:focus-within {
   border-color: var(--vb-primary);
 }
+
+.vb-score-meter-fill {
+  transition: width 0.25s ease;
+}
