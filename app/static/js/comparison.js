@@ -38,7 +38,7 @@
               'Quoted Total'
             );
           })
-          .catch(function () {});
+          .catch(function () { if (chosenLabel && !chosenLabel.textContent) chosenLabel.textContent = 'Select a quote above'; });
       }
     }
   });
