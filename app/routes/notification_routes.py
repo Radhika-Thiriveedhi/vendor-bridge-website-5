@@ -5,6 +5,7 @@ from flask_login import current_user, login_required
 
 from extensions import db
 from app.models.notification import Notification
+from app.services.notification_service import mark_all_notifications_read
 
 bp = Blueprint("notifications", __name__, url_prefix="/notifications")
 
@@ -41,8 +42,7 @@ def mark_read(notification_id):
 @login_required
 def mark_all_read():
     """Mark all unread notifications for the current user as read."""
-    Notification.query.filter_by(user_id=current_user.id, is_read=False).update({"is_read": True})
-    db.session.commit()
+    mark_all_notifications_read(current_user.id)
     flash("All notifications marked as read.", "info")
     return redirect(url_for("notifications.notification_list"))
 
