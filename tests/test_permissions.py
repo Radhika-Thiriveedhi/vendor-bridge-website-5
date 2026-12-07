@@ -1,0 +1,43 @@
+"""Unit tests for multi-tenant permissions, isolation guards, and role decorators."""
+
+from datetime import date, timedelta
+from app.services.delivery_service import create_dispatch_for_order
+from app.services.purchase_order_service import create_purchase_order
+from app.services.quotation_service import create_quotation_request, submit_vendor_quotation
+from app.utils.permissions import (
+    can_access_vendor_profile,
+    can_approve_purchase_order,
+    can_edit_purchase_order,
+    can_view_delivery,
+    can_view_purchase_order,
+    can_view_quotation,
+    can_view_rfq,
+    is_business_member,
+)
+from tests.conftest import login_as
+
+
+def test_po_approval_and_edit_permissions(app, seeded_env):
+    with app.app_context():
+        draft_po = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["manager_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Bolts", "quantity": 2, "unit_price": 10.0}],
+            header_data={"title": "Draft PO", "status": "draft"},
+        )
+        sent_po = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Nuts", "quantity": 2, "unit_price": 10.0}],
+            header_data={"title": "Sent PO", "status": "sent"},
+        )
+        assert can_approve_purchase_order(seeded_env["owner_a"]) is True
+        assert can_approve_purchase_order(seeded_env["admin"]) is True
+        assert can_approve_purchase_order(seeded_env["manager_a"]) is False
+        assert can_approve_purchase_order(seeded_env["v1_user"]) is False
+
+        assert can_edit_purchase_order(draft_po, seeded_env["manager_a"]) is True
+        assert can_edit_purchase_order(draft_po, seeded_env["owner_b"]) is False
+        assert can_edit_purchase_order(sent_po, seeded_env["owner_a"]) is False
