@@ -133,3 +133,30 @@ def test_po_list_route_filters_by_status(client, seeded_env):
     login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
     assert client.get("/purchase-orders/").status_code == 200
     assert client.get("/purchase-orders/?status=draft").status_code == 200
+
+
+def test_po_manager_cannot_reject_and_owner_can_cancel(client, app, seeded_env):
+    from app.services.purchase_order_service import create_purchase_order
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["manager_a"], seeded_env["v1"].id,
+            [{"item_name": "Seal", "quantity": 5, "unit_price": 10.0}],
+            {"title": "Cancel Candidate PO", "status": "pending_approval"},
+        )
+        po_id = po.id
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.post(f"/purchase-orders/{po_id}/reject").status_code == 403
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    resp = client.post(f"/purchase-orders/{po_id}/cancel", follow_redirects=True)
+    assert resp.status_code == 200
+    with app.app_context():
+        assert PurchaseOrder.query.filter_by(id=po_id).first().status == "cancelled"
+
+
+def test_po_missing_id_returns_404(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/purchase-orders/999999").status_code == 404
+    assert client.get("/purchase-orders/999999/pdf").status_code == 404
