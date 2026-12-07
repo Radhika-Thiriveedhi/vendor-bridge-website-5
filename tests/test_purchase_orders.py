@@ -160,3 +160,24 @@ def test_po_missing_id_returns_404(client, seeded_env):
     login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
     assert client.get("/purchase-orders/999999").status_code == 404
     assert client.get("/purchase-orders/999999/pdf").status_code == 404
+
+
+def test_po_from_quotation_carries_financial_totals(app, seeded_env):
+    from app.services.purchase_order_service import create_po_from_quotation
+    from app.services.quotation_service import create_quotation_request, submit_vendor_quotation
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "PO Total Match RFQ", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Copper Pipe", "quantity": 10}],
+            [seeded_env["v2"].id],
+        )
+        quote = submit_vendor_quotation(
+            rfq, seeded_env["v2"], {rfq.items[0].id: {"unit_price": 15.0}},
+            tax_rate=10.0, discount_amount=10.0, shipping_cost=20.0,
+        )
+        po = create_po_from_quotation(quote, seeded_env["manager_a"])
+        # subtotal=150 - 10 = 140; tax 10% = 14; + 20 shipping = 174
+        assert po.total_amount == 174.0
+        assert po.quotation_id == quote.id
