@@ -14,9 +14,9 @@
         const dmgEl = row.querySelector('.dmg-qty');
         const missEl = row.querySelector('.miss-qty');
         const badge = row.querySelector('.condition-preview');
-        const recv = parseFloat(recvEl ? recvEl.value : '0') || 0;
-        const dmg = parseFloat(dmgEl ? dmgEl.value : '0') || 0;
-        const miss = parseFloat(missEl ? missEl.value : '0') || 0;
+        const recv = Math.max(0, parseFloat(recvEl ? recvEl.value : '0') || 0);
+        const dmg = Math.max(0, parseFloat(dmgEl ? dmgEl.value : '0') || 0);
+        const miss = Math.max(0, parseFloat(missEl ? missEl.value : '0') || 0);
 
         if (!badge) return;
         if (dmg > 0 || miss > 0) {
