@@ -19,3 +19,9 @@ Every response from `create_app()` attaches:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: geolocation=(), microphone=(), camera=()`
 - `Cross-Origin-Opener-Policy: same-origin`
+
+## Supported Releases
+| Version | Status |
+|---|---|
+| `1.2.x` (`main`) | Active Maintenance |
+| `< 1.0.0` | Unsupported |
