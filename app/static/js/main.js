@@ -5,7 +5,8 @@
     const sidebar = document.getElementById('appSidebar');
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener('click', function () {
-        sidebar.classList.toggle('open');
+        const isOpen = sidebar.classList.toggle('open');
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       });
     }
 
@@ -17,6 +18,14 @@
           evt.preventDefault();
         }
       });
+    });
+
+    // Close mobile sidebar gracefully when Escape is pressed
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      }
     });
 
     // Poll unread notification counter for authenticated users
