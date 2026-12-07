@@ -197,3 +197,19 @@ def test_vendor_cannot_create_or_cancel_buyer_po(client, app, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get("/purchase-orders/create").status_code == 403
     assert client.post(f"/purchase-orders/{po_id}/cancel").status_code == 403
+
+
+def test_vendor_cannot_edit_or_approve_purchase_order(client, app, seeded_env):
+    from app.services.purchase_order_service import create_purchase_order
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["manager_a"], seeded_env["v1"].id,
+            [{"item_name": "Switch", "quantity": 4, "unit_price": 12.0}],
+            {"title": "Guard PO", "status": "pending_approval"},
+        )
+        po_id = po.id
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.post(f"/purchase-orders/{po_id}/approve").status_code == 403
+    assert client.get(f"/purchase-orders/{po_id}/edit").status_code == 403
