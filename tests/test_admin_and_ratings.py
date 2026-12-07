@@ -106,3 +106,9 @@ def test_rating_history_views_across_roles(client, seeded_env):
     for key in ("owner_a", "v1_user", "admin"):
         login_as(client, seeded_env[key].email, seeded_env["password"])
         assert client.get("/ratings/history").status_code == 200
+
+
+def test_vendor_cannot_submit_own_rating(client, seeded_env):
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get(f"/ratings/add/{seeded_env['v1'].id}").status_code == 403
+    assert client.get(f"/ratings/vendor/{seeded_env['v2'].id}").status_code == 403
