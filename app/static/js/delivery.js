@@ -9,7 +9,7 @@
 
     const updateWarnings = function () {
       form.querySelectorAll('.receipt-line-row').forEach(function (row) {
-        const dispatched = parseFloat(row.dataset.dispatched || '0') || 0;
+        const dispatched = Math.max(0, parseFloat(row.dataset.dispatched || '0') || 0);
         const recvEl = row.querySelector('.recv-qty');
         const dmgEl = row.querySelector('.dmg-qty');
         const missEl = row.querySelector('.miss-qty');
