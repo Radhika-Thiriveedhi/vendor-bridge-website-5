@@ -121,3 +121,14 @@ def test_vendor_registration_rejects_duplicate_email(client, seeded_env):
     )
     assert resp.status_code in (200, 400)
     assert b"already exists" in resp.data
+
+
+def test_public_pages_health_and_profile_view(client, seeded_env):
+    assert client.get("/").status_code == 200
+    assert client.get("/about").status_code == 200
+    health = client.get("/health")
+    assert health.status_code == 200 and health.get_json()["status"] == "ok"
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/profile").status_code == 200
+    assert client.get("/").status_code == 302
