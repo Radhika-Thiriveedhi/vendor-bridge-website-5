@@ -71,3 +71,21 @@ def test_quotation_service_blocks_uninvited_and_closed_rfqs(app, seeded_env):
         close_quotation_request(rfq, seeded_env["manager_a"].id)
         with pytest.raises(ValueError, match="no longer accepting"):
             submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 5.0}})
+
+
+def test_invited_vendor_can_revise_existing_quotation(app, seeded_env):
+    from app.services.quotation_service import submit_vendor_quotation
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Revision Check", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Valve Body", "quantity": 10}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        iid = rfq.items[0].id
+        q1 = submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 20.0}})
+        q2 = submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 18.0}})
+        assert q1.id == q2.id
+        assert q2.total_amount == 180.0
