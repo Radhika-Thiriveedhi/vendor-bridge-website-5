@@ -82,3 +82,12 @@ def test_member_invite_duplicate_email_warning_and_self_toggle_guard(client, app
     )
     assert dup.status_code == 200
     assert b"already exists" in dup.data
+
+
+def test_owner_cannot_deactivate_own_membership(client, app, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    with app.app_context():
+        owner_member = BusinessMember.query.filter_by(business_id=seeded_env["biz_a"].id, user_id=seeded_env["owner_a"].id).first()
+    resp = client.post(f"/business/members/{owner_member.id}/toggle", follow_redirects=True)
+    assert resp.status_code == 200
+    assert b"cannot deactivate your own" in resp.data
