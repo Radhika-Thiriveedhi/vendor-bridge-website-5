@@ -41,3 +41,10 @@ def resolve_upload_path(relative_path: str) -> str | None:
     if not candidate.startswith(upload_root + os.sep):
         return None
     return candidate if os.path.exists(candidate) else None
+
+
+def get_file_extension(filename: str | None) -> str:
+    """Return lowercase file extension without leading dot, or empty string if absent."""
+    if not filename or "." not in filename:
+        return ""
+    return filename.rsplit(".", 1)[1].strip().lower()
