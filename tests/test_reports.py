@@ -89,3 +89,8 @@ def test_purchase_manager_can_view_reports_and_api_summary(client, seeded_env):
     assert res.status_code == 200
     payload = res.get_json()
     assert "on_time_deliveries" in payload and "total_rfq_savings" in payload
+
+
+def test_reports_anonymous_requests_redirect_to_login(client):
+    for route in ("/reports/", "/reports/spending", "/reports/api/summary"):
+        assert client.get(route).status_code == 302
