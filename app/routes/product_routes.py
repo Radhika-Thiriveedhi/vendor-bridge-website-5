@@ -17,6 +17,21 @@ from app.utils.permissions import get_current_business
 bp = Blueprint("products", __name__, url_prefix="/products")
 
 
+def _get_scoped_product_or_404(product_id: int, check_vendor: bool = False) -> tuple[Product, object]:
+    """Fetch Product or abort 404/403 based on caller tenant scope."""
+    product = db.session.get(Product, product_id)
+    if not product:
+        abort(404)
+    business = get_current_business()
+    if current_user.role in ("business_owner", "purchase_manager") and business:
+        if product.business_id not in (None, business.id):
+            abort(403)
+    elif check_vendor and current_user.role == "vendor" and current_user.vendor_profile:
+        if product.vendor_id != current_user.vendor_profile.id:
+            abort(403)
+    return product, business
+
+
 def _populate_product_choices(form: ProductForm, business_id: int | None):
     """Populate category and vendor dropdown choices cleanly."""
     cats = Category.query.filter(
@@ -147,13 +162,7 @@ def add_product():
 @login_required
 def product_details(product_id):
     """View product specifications and associated vendor supply pricing."""
-    product = db.session.get(Product, product_id)
-    if not product:
-        abort(404)
-    business = get_current_business()
-    if current_user.role in ("business_owner", "purchase_manager") and business:
-        if product.business_id not in (None, business.id):
-            abort(403)
+    product, business = _get_scoped_product_or_404(product_id)
     vendor_links = VendorProduct.query.filter_by(product_id=product.id).all()
     return render_template(
         "products/product_details.html",
@@ -167,16 +176,7 @@ def product_details(product_id):
 @login_required
 def edit_product(product_id):
     """Edit an existing catalog product or service."""
-    product = db.session.get(Product, product_id)
-    if not product:
-        abort(404)
-    business = get_current_business()
-    if current_user.role in ("business_owner", "purchase_manager") and business:
-        if product.business_id not in (None, business.id):
-            abort(403)
-    elif current_user.role == "vendor" and current_user.vendor_profile:
-        if product.vendor_id != current_user.vendor_profile.id:
-            abort(403)
+    product, business = _get_scoped_product_or_404(product_id, check_vendor=True)
 
     form = ProductForm(obj=product)
     _populate_product_choices(form, business.id if business else None)

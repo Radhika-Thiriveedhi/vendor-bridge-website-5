@@ -12,7 +12,7 @@ from app.models.quotation_request import QuotationRequest, QuotationRequestVendo
 from app.services.quotation_service import close_quotation_request, create_quotation_request
 from app.services.vendor_service import get_vendors_for_business
 from app.utils.decorators import procurement_team_required
-from app.utils.permissions import can_view_rfq, ensure_business_record_access, get_current_business
+from app.utils.permissions import can_view_rfq, ensure_business_record_access, get_current_business, query_role_scoped_records
 
 bp = Blueprint("rfq", __name__, url_prefix="/rfqs")
 
@@ -151,26 +151,15 @@ def close_request(request_id):
 @login_required
 def api_list():
     """Return JSON summary of RFQs scoped to buyer tenant or invited vendor."""
-    if current_user.role in ("business_owner", "purchase_manager"):
-        business = get_current_business()
-        rows = (
-            QuotationRequest.query.filter_by(business_id=business.id)
-            .order_by(QuotationRequest.created_at.desc())
-            .all()
-            if business
-            else []
-        )
-    elif current_user.role == "vendor" and current_user.vendor_profile:
-        rows = (
+    rows = query_role_scoped_records(
+        QuotationRequest,
+        vendor_filter_fn=lambda vp: (
             QuotationRequest.query.join(QuotationRequestVendor)
-            .filter(QuotationRequestVendor.vendor_id == current_user.vendor_profile.id)
+            .filter(QuotationRequestVendor.vendor_id == vp.id)
             .order_by(QuotationRequest.created_at.desc())
             .all()
-        )
-    elif current_user.role == "admin":
-        rows = QuotationRequest.query.order_by(QuotationRequest.created_at.desc()).all()
-    else:
-        abort(403)
+        ),
+    )
 
     return jsonify([
         {

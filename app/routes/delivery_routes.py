@@ -14,9 +14,24 @@ from app.services.delivery_service import (
     update_delivery_transit_status,
 )
 from app.utils.decorators import procurement_team_required
-from app.utils.permissions import can_view_delivery, can_view_purchase_order, ensure_business_record_access, get_current_business
+from app.utils.permissions import can_view_delivery, can_view_purchase_order, ensure_business_record_access, get_current_business, query_role_scoped_records
 
 bp = Blueprint("deliveries", __name__, url_prefix="/deliveries")
+
+
+def _extract_delivery_form_data(form, dispatched_quantities=None) -> dict:
+    """Build normalized dispatch/transit dictionary from DispatchForm inputs."""
+    payload = {
+        "dispatch_date": form.dispatch_date.data,
+        "expected_delivery_date": form.expected_delivery_date.data,
+        "carrier_name": form.carrier_name.data,
+        "tracking_number": form.tracking_number.data,
+        "status": form.status.data,
+        "dispatch_notes": form.dispatch_notes.data,
+    }
+    if dispatched_quantities is not None:
+        payload["dispatched_quantities"] = dispatched_quantities
+    return payload
 
 
 @bp.route("/")
@@ -68,15 +83,7 @@ def dispatch_order(order_id):
             delivery = create_dispatch_for_order(
                 order=order,
                 actor_user=current_user,
-                data={
-                    "dispatch_date": form.dispatch_date.data,
-                    "expected_delivery_date": form.expected_delivery_date.data,
-                    "carrier_name": form.carrier_name.data,
-                    "tracking_number": form.tracking_number.data,
-                    "status": form.status.data,
-                    "dispatch_notes": form.dispatch_notes.data,
-                    "dispatched_quantities": dispatched_quantities,
-                },
+                data=_extract_delivery_form_data(form, dispatched_quantities),
             )
             flash(f"Dispatch {delivery.delivery_number} recorded for {order.order_number}.", "success")
             return redirect(url_for("deliveries.delivery_details", delivery_id=delivery.id))
@@ -113,14 +120,7 @@ def update_delivery(delivery_id):
         update_delivery_transit_status(
             delivery,
             actor_user=current_user,
-            data={
-                "dispatch_date": form.dispatch_date.data,
-                "expected_delivery_date": form.expected_delivery_date.data,
-                "carrier_name": form.carrier_name.data,
-                "tracking_number": form.tracking_number.data,
-                "status": form.status.data,
-                "dispatch_notes": form.dispatch_notes.data,
-            },
+            data=_extract_delivery_form_data(form),
         )
         flash(f"Delivery {delivery.delivery_number} updated.", "success")
         return redirect(url_for("deliveries.delivery_details", delivery_id=delivery.id))
@@ -173,25 +173,7 @@ def receive_items(delivery_id):
 @login_required
 def api_list():
     """Return JSON list of shipments scoped strictly to buyer business or assigned vendor."""
-    if current_user.role in ("business_owner", "purchase_manager"):
-        business = get_current_business()
-        rows = (
-            Delivery.query.filter_by(business_id=business.id)
-            .order_by(Delivery.created_at.desc())
-            .all()
-            if business
-            else []
-        )
-    elif current_user.role == "vendor" and current_user.vendor_profile:
-        rows = (
-            Delivery.query.filter_by(vendor_id=current_user.vendor_profile.id)
-            .order_by(Delivery.created_at.desc())
-            .all()
-        )
-    elif current_user.role == "admin":
-        rows = Delivery.query.order_by(Delivery.created_at.desc()).all()
-    else:
-        abort(403)
+    rows = query_role_scoped_records(Delivery)
 
     return jsonify([
         {
