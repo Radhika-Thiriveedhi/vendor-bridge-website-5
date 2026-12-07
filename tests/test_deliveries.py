@@ -118,3 +118,11 @@ def test_dispatch_rejects_unapproved_or_cancelled_orders(app, seeded_env):
             )
             with pytest.raises(ValueError, match="approved or issued"):
                 create_dispatch_for_order(po, seeded_env["v1_user"], {})
+
+
+def test_generate_delivery_number_format(app):
+    from app.services.delivery_service import generate_delivery_number
+
+    with app.app_context():
+        num = generate_delivery_number()
+        assert num.startswith("DLV-")
