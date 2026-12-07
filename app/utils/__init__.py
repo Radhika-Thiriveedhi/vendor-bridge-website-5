@@ -18,7 +18,7 @@ from app.utils.permissions import (
     ensure_business_record_access,
     get_current_business,
 )
-from app.utils.validators import parse_date, safe_float, safe_int, slugify_text, truncate_text
+from app.utils.validators import clamp_percentage, is_valid_email_format, parse_date, safe_float, safe_int, slugify_text, truncate_text
 
 __all__ = [
     "calculate_financial_totals",
@@ -39,6 +39,8 @@ __all__ = [
     "can_view_rfq",
     "ensure_business_record_access",
     "get_current_business",
+    "clamp_percentage",
+    "is_valid_email_format",
     "parse_date",
     "safe_float",
     "safe_int",
