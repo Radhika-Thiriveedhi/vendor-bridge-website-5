@@ -39,3 +39,23 @@ def test_reports_views_and_csv_pdf_exports(client, app, seeded_env):
         assert pdf_resp.status_code == 200
         assert pdf_resp.mimetype == "application/pdf"
         assert pdf_resp.data.startswith(b"%PDF")
+
+
+def test_reports_empty_business_and_unsupported_export_type(client, app, seeded_env):
+    from app.services.report_service import get_procurement_reports
+
+    with app.app_context():
+        empty = get_procurement_reports(seeded_env["biz_b"].id, "USD")
+        assert empty["total_spend"] == 0.0
+        assert empty["committed_order_count"] == 0
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get("/reports/api/summary").get_json()["total_spend"] == 0.0
+    assert client.get("/reports/export/invalid_type/csv").status_code == 404
+    assert client.get("/reports/export/spending/xml").status_code == 404
+
+
+def test_reports_deny_vendor_and_admin_direct_tenant_views(client, seeded_env):
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/reports/").status_code == 403
+    assert client.get("/reports/api/summary").status_code == 403
