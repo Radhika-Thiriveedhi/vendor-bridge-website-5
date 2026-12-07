@@ -11,3 +11,6 @@ RFQ (open) -> Vendor Bids (submitted) -> Comparison Matrix (awarded/selected)
 - **Commercial Price**: 55% weighted against lowest eligible total.
 - **Delivery Lead Time**: 25% weighted against fastest eligible quote days.
 - **Vendor Rating History**: 20% weighted from verified supplier scorecards (defaulting to neutral `3.2/5` for unrated vendors).
+
+## Order Transition Guards
+Transition rules are enforced centrally by `is_valid_po_transition` in `app/services/purchase_order_service.py` to prevent illegal backwards jumps.
