@@ -80,3 +80,13 @@ def test_products_api_list_scoped_to_business(client, seeded_env):
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     res_b = client.get("/products/api/list")
     assert res_b.status_code == 200 and res_b.get_json() == []
+
+
+def test_category_delete_blocks_populated_or_foreign_category(client, app, seeded_env):
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.post(f"/categories/{seeded_env['cat_a'].id}/delete").status_code == 403
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    pop_resp = client.post(f"/categories/{seeded_env['cat_a'].id}/delete", follow_redirects=True)
+    assert pop_resp.status_code == 200
+    assert b"still has assigned products" in pop_resp.data
