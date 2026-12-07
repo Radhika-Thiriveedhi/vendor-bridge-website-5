@@ -1,4 +1,7 @@
-/* VendorBridge — Goods Receiving Discrepancy Assistant */
+/**
+ * VendorBridge — Goods Receiving Discrepancy Assistant
+ * Live line-level status badges for partial, damaged, and missing quantities.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('goodsReceiptForm');
