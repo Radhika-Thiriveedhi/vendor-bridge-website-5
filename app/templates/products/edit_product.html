@@ -7,18 +7,7 @@
   <form method="POST" enctype="multipart/form-data">
     {{ form.hidden_tag() }}
     <div class="row g-3">
-      <div class="col-md-4">{{ form.sku.label(class="form-label fw-semibold small") }}{{ form.sku(class="form-control") }}</div>
-      <div class="col-md-8">{{ form.name.label(class="form-label fw-semibold small") }}{{ form.name(class="form-control") }}</div>
-      <div class="col-md-6">{{ form.category_id.label(class="form-label fw-semibold small") }}{{ form.category_id(class="form-select") }}</div>
-      <div class="col-md-6">{{ form.vendor_id.label(class="form-label fw-semibold small") }}{{ form.vendor_id(class="form-select") }}</div>
-      <div class="col-md-4">{{ form.unit_of_measure.label(class="form-label fw-semibold small") }}{{ form.unit_of_measure(class="form-select") }}</div>
-      <div class="col-md-4">{{ form.reference_price.label(class="form-label fw-semibold small") }}{{ form.reference_price(class="form-control") }}</div>
-      <div class="col-md-4">{{ form.min_order_qty.label(class="form-label fw-semibold small") }}{{ form.min_order_qty(class="form-control") }}</div>
-      <div class="col-12">{{ form.description.label(class="form-label fw-semibold small") }}{{ form.description(class="form-control", rows=3) }}</div>
-      <div class="col-md-6">{{ form.image.label(class="form-label fw-semibold small") }}{{ form.image(class="form-control") }}</div>
-      <div class="col-md-6 d-flex align-items-end">
-        <div class="form-check">{{ form.is_active(class="form-check-input") }}{{ form.is_active.label(class="form-check-label small fw-semibold") }}</div>
-      </div>
+      {% include "products/_product_form_fields.html" %}
     </div>
     <div class="mt-4 d-flex gap-2">
       {{ form.submit(class="btn btn-primary") }}
