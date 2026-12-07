@@ -31,7 +31,9 @@ def verify_platform() -> None:
 
             payload = client.get("/health").get_json()
             assert payload == {"status": "ok", "service": "VendorBridge"}
-            print(f"[2/3] Health endpoint verified: {payload}")
+            stats = client.get("/api/stats").get_json()
+            assert "active_businesses" in stats
+            print(f"[2/3] Health & stats verified: {payload} | {stats}")
             print("[3/3] All VendorBridge system checks passed.")
         finally:
             db.session.remove()
