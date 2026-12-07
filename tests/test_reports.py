@@ -70,3 +70,13 @@ def test_report_csv_exports_include_expected_headers(app, seeded_env):
         assert "PO #" in csv_body and "Total Amount" in csv_body
         fname_v, csv_v = export_report_csv("vendor", seeded_env["biz_a"].id, "USD")
         assert "Vendor" in csv_v and fname_v.endswith(".csv")
+
+
+def test_report_pdf_exports_render_non_empty_binary(app, seeded_env):
+    from app.services.report_service import export_report_pdf
+
+    with app.app_context():
+        for kind in ("quotation", "delivery"):
+            fname, pdf_bytes = export_report_pdf(kind, seeded_env["biz_a"].id, "Alpha Manufacturing", "USD")
+            assert fname.endswith(".pdf")
+            assert pdf_bytes.startswith(b"%PDF") and len(pdf_bytes) > 500
