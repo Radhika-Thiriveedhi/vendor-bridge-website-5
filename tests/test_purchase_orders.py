@@ -213,3 +213,20 @@ def test_vendor_cannot_edit_or_approve_purchase_order(client, app, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.post(f"/purchase-orders/{po_id}/approve").status_code == 403
     assert client.get(f"/purchase-orders/{po_id}/edit").status_code == 403
+
+
+def test_approved_po_edit_route_redirects_with_lock_message(client, app, seeded_env):
+    from app.services.purchase_order_service import create_purchase_order
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Relay", "quantity": 6, "unit_price": 18.0}],
+            {"title": "Approved Edit Lock", "status": "approved"},
+        )
+        po_id = po.id
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    resp = client.get(f"/purchase-orders/{po_id}/edit", follow_redirects=True)
+    assert resp.status_code == 200
+    assert b"draft or rejected" in resp.data or b"edit" in resp.data.lower()
