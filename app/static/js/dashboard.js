@@ -1,4 +1,7 @@
-/* VendorBridge — Dashboard Chart Loader */
+/**
+ * VendorBridge — Dashboard Chart Loader
+ * Fetches role-scoped monthly spend & vendor spend analytics via JSON API.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const spendCanvas = document.getElementById('dashboardSpendChart');
