@@ -126,3 +126,26 @@ def test_generate_delivery_number_format(app):
     with app.app_context():
         num = generate_delivery_number()
         assert num.startswith("DLV-")
+
+
+def test_delivery_transit_status_sequence_and_invalid_fallback(app, seeded_env):
+    from app.services.delivery_service import create_dispatch_for_order, update_delivery_transit_status
+
+    with app.app_context():
+        po = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Motor", "quantity": 2, "unit_price": 500.0}],
+            header_data={"title": "Transit PO", "status": "approved"},
+        )
+        dlv = create_dispatch_for_order(po, seeded_env["v1_user"], {"status": "scheduled"})
+        assert po.status == "sent"
+
+        update_delivery_transit_status(dlv, seeded_env["v1_user"], {"status": "in_transit", "carrier_name": "Delhivery"})
+        assert dlv.status == "in_transit"
+        assert dlv.carrier_name == "Delhivery"
+
+        # Invalid status keeps current status safely
+        update_delivery_transit_status(dlv, seeded_env["v1_user"], {"status": "bogus_status"})
+        assert dlv.status == "in_transit"
