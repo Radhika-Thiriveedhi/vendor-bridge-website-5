@@ -41,3 +41,26 @@ def test_po_approval_and_edit_permissions(app, seeded_env):
         assert can_edit_purchase_order(draft_po, seeded_env["manager_a"]) is True
         assert can_edit_purchase_order(draft_po, seeded_env["owner_b"]) is False
         assert can_edit_purchase_order(sent_po, seeded_env["owner_a"]) is False
+
+
+def test_permissions_rfq_and_quotation_isolation(app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Iso RFQ", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Widget", "quantity": 5}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        quote = submit_vendor_quotation(rfq, seeded_env["v1"], {rfq.items[0].id: {"unit_price": 12.0}})
+
+        assert can_view_rfq(rfq, seeded_env["owner_a"]) is True
+        assert can_view_rfq(rfq, seeded_env["v1_user"]) is True
+        assert can_view_rfq(rfq, seeded_env["v2_user"]) is False
+        assert can_view_rfq(rfq, seeded_env["owner_b"]) is False
+        assert can_view_rfq(rfq, seeded_env["admin"]) is True
+
+        assert can_view_quotation(quote, seeded_env["manager_a"]) is True
+        assert can_view_quotation(quote, seeded_env["v1_user"]) is True
+        assert can_view_quotation(quote, seeded_env["v2_user"]) is False
+        assert can_view_quotation(quote, seeded_env["owner_b"]) is False
