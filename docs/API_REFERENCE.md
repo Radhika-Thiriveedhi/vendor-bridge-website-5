@@ -19,3 +19,5 @@
 | `/deliveries/api/list` | `GET` | Buyer / Vendor / Admin | Scoped shipment list with discrepancy flags |
 | `/ratings/api/summary` | `GET` | Owner / Manager | Business vendor review tally and average rating |
 | `/business/api/members` | `GET` | Business Owner | Team member roster JSON |
+
+> All authenticated endpoints strictly isolate data per active buyer business or explicitly assigned vendor.
