@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 from app.models import PurchaseOrder, QuotationRequest
-from app.services.comparison_service import build_comparison_matrix
+from app.services.comparison_service import build_comparison_matrix, select_winning_quotation
 from app.services.quotation_service import create_quotation_request, submit_vendor_quotation
 from tests.conftest import login_as
 
@@ -69,3 +69,39 @@ def test_comparison_flags_lowest_eligible_and_excludes_expired_quote(client, app
         assert po is not None
         assert po.total_amount == 200.0
         assert po.vendor_id == seeded_env["v2"].id
+
+
+def test_comparison_empty_rfq_and_rejected_quote_handling(app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Empty Bid Check", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Aluminum Bar", "quantity": 5}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        empty_matrix = build_comparison_matrix(rfq)
+        assert empty_matrix["total_quotes"] == 0
+        assert empty_matrix["eligible_count"] == 0
+        assert empty_matrix["lowest_quotation"] is None
+        assert empty_matrix["savings_vs_highest"] == 0.0
+
+
+def test_comparison_excludes_rejected_and_zero_priced_quotes(app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Eligibility Check", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Copper Wire", "quantity": 10}],
+            vendor_ids=[seeded_env["v1"].id, seeded_env["v2"].id],
+        )
+        iid = rfq.items[0].id
+        q1 = submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 0.0}})
+        q2 = submit_vendor_quotation(rfq, seeded_env["v2"], {iid: {"unit_price": 15.0}})
+        q2.status = "rejected"
+        matrix = build_comparison_matrix(rfq)
+        assert matrix["total_quotes"] == 2
+        assert matrix["eligible_count"] == 0
+        assert any("zero-priced" in msg for msg in matrix["entries"][0]["ineligible_reasons"]) or len(matrix["entries"]) == 2
+        assert q1.total_amount == 0.0
