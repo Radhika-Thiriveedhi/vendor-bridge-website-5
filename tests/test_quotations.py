@@ -107,3 +107,23 @@ def test_vendor_received_rfqs_only_displays_invited_requests(client, app, seeded
     login_as(client, seeded_env["v3_user"].email, seeded_env["password"])
     v3_res = client.get("/quotations/received")
     assert v3_res.status_code == 200 and b"Vendor One Exclusive Tender" not in v3_res.data
+
+
+def test_quotation_list_scoped_for_buyer_and_vendor(client, app, seeded_env):
+    from app.services.quotation_service import submit_vendor_quotation
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "Visible List RFQ", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Spacer", "quantity": 4}],
+            [seeded_env["v1"].id],
+        )
+        q = submit_vendor_quotation(rfq, seeded_env["v1"], {rfq.items[0].id: {"unit_price": 8.0}})
+        q_num = q.quotation_number.encode()
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert q_num in client.get("/quotations/").data
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert q_num not in client.get("/quotations/").data
