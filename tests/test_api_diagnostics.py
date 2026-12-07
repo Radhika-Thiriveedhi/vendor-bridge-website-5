@@ -47,3 +47,19 @@ def test_rfqs_api_list_tenant_and_vendor_scoping(client, app, seeded_env):
 
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert client.get("/rfqs/api/list").get_json() == []
+
+
+def test_purchase_orders_api_list_hides_drafts_from_vendor(client, app, seeded_env):
+    with app.app_context():
+        draft = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["manager_a"], seeded_env["v1"].id,
+            [{"item_name": "Nut", "quantity": 10, "unit_price": 2.0}],
+            {"title": "Secret API Draft", "status": "draft"},
+        )
+        draft_no = draft.order_number
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert any(o["order_number"] == draft_no for o in client.get("/purchase-orders/api/list").get_json())
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert all(o["order_number"] != draft_no for o in client.get("/purchase-orders/api/list").get_json())
