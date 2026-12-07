@@ -105,3 +105,19 @@ def test_inactive_user_cannot_sign_in(client, app, seeded_env):
     )
     assert resp.status_code in (200, 401, 403)
     assert b"Dashboard" not in resp.data
+
+
+def test_vendor_registration_rejects_duplicate_email(client, seeded_env):
+    resp = client.post(
+        "/auth/vendor-register",
+        data={
+            "name": "Duplicate Vendor",
+            "email": seeded_env["v1_user"].email,
+            "business_name": "Dup Vendor LLC",
+            "country": "India",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+    )
+    assert resp.status_code in (200, 400)
+    assert b"already exists" in resp.data
