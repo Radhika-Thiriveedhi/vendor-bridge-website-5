@@ -89,3 +89,19 @@ def test_role_based_access_guards_and_profile_update(client, seeded_env):
     )
     assert prof.status_code == 200
     assert b"Vendor One Updated" in prof.data
+
+
+def test_inactive_user_cannot_sign_in(client, app, seeded_env):
+    with app.app_context():
+        user = User.query.filter_by(id=seeded_env["v3_user"].id).first()
+        user.is_active = False
+        from extensions import db
+        db.session.commit()
+
+    resp = client.post(
+        "/auth/login",
+        data={"email": seeded_env["v3_user"].email, "password": seeded_env["password"]},
+        follow_redirects=True,
+    )
+    assert resp.status_code in (200, 401, 403)
+    assert b"Dashboard" not in resp.data
