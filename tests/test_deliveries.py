@@ -169,3 +169,9 @@ def test_delivery_routes_enforce_tenant_and_vendor_isolation(client, app, seeded
 
     login_as(client, seeded_env["v2_user"].email, seeded_env["password"])
     assert client.get(f"/deliveries/{dlv_id}").status_code == 403
+
+
+def test_delivery_list_and_missing_id_404(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/deliveries/").status_code == 200
+    assert client.get("/deliveries/999999").status_code == 404
