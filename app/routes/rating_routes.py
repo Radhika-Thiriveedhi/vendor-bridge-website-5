@@ -10,7 +10,7 @@ from app.models.vendor import Vendor
 from app.models.vendor_rating import VendorRating
 from app.services.performance_service import submit_vendor_rating
 from app.utils.decorators import procurement_team_required
-from app.utils.permissions import can_access_vendor_profile, get_current_business
+from app.utils.permissions import get_accessible_vendor_or_404, get_current_business
 
 bp = Blueprint("ratings", __name__, url_prefix="/ratings")
 
@@ -19,12 +19,7 @@ bp = Blueprint("ratings", __name__, url_prefix="/ratings")
 @procurement_team_required
 def add_rating(vendor_id):
     """Submit a quality/delivery/communication rating for a vendor."""
-    business = get_current_business()
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
 
     form = VendorRatingForm()
     pos = PurchaseOrder.query.filter_by(business_id=business.id, vendor_id=vendor.id).order_by(PurchaseOrder.created_at.desc()).all()
@@ -77,12 +72,7 @@ def rating_history():
 @login_required
 def vendor_ratings(vendor_id):
     """Display ratings for a specific vendor scoped to the buyer's business."""
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
-    business = get_current_business()
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
     query = VendorRating.query.filter_by(vendor_id=vendor.id)
     if business and current_user.role in ("business_owner", "purchase_manager"):
         query = query.filter_by(business_id=business.id)

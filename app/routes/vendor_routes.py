@@ -18,7 +18,7 @@ from app.services.vendor_service import (
 )
 from app.utils.decorators import procurement_team_required
 from app.utils.file_handler import save_uploaded_file
-from app.utils.permissions import can_access_vendor_profile, get_current_business
+from app.utils.permissions import get_accessible_vendor_or_404, get_current_business
 from app.utils.validators import safe_float, safe_int
 
 bp = Blueprint("vendors", __name__, url_prefix="/vendors")
@@ -94,13 +94,7 @@ def add_vendor():
 @login_required
 def vendor_details(vendor_id):
     """View vendor details, contacts, and business-scoped procurement history."""
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
-
-    business = get_current_business()
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
     history = get_vendor_business_history(business.id, vendor.id) if business else None
     link = (
         BusinessVendor.query.filter_by(business_id=business.id, vendor_id=vendor.id).first()
@@ -183,12 +177,7 @@ def edit_vendor(vendor_id):
 @procurement_team_required
 def toggle_status(vendor_id):
     """Activate or deactivate a business-owned vendor or toggle business relationship status."""
-    business = get_current_business()
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
 
     if vendor.created_by_business_id == business.id:
         vendor.status = "inactive" if vendor.status == "active" else "active"
@@ -203,12 +192,7 @@ def toggle_status(vendor_id):
 @procurement_team_required
 def link_vendor(vendor_id):
     """Add an approved marketplace vendor to the current business roster."""
-    business = get_current_business()
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
     ensure_business_vendor_link(business.id, vendor.id)
     flash(f"{vendor.business_name} linked to {business.business_name}.", "success")
     return redirect(url_for("vendors.vendor_details", vendor_id=vendor.id))
@@ -218,11 +202,7 @@ def link_vendor(vendor_id):
 @login_required
 def add_contact(vendor_id):
     """Attach an additional contact person to a vendor profile."""
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
+    vendor, _ = get_accessible_vendor_or_404(vendor_id)
     form = VendorContactForm()
     if form.validate_on_submit():
         contact = VendorContact(
@@ -243,12 +223,7 @@ def add_contact(vendor_id):
 @login_required
 def vendor_products(vendor_id):
     """Manage products supplied by this vendor across catalog items."""
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
-    business = get_current_business()
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
 
     if request.method == "POST":
         product_id = safe_int(request.form.get("product_id"))
@@ -289,12 +264,7 @@ def vendor_products(vendor_id):
 @login_required
 def vendor_performance(vendor_id):
     """View vendor scorecard, quality/delivery/communication breakdown, and rating history."""
-    vendor = db.session.get(Vendor, vendor_id)
-    if not vendor:
-        abort(404)
-    if not can_access_vendor_profile(vendor):
-        abort(403)
-    business = get_current_business()
+    vendor, business = get_accessible_vendor_or_404(vendor_id)
     scope_business_id = business.id if business and current_user.role in ("business_owner", "purchase_manager") else None
     metrics = get_vendor_performance_metrics(vendor, business_id=scope_business_id)
     return render_template(
