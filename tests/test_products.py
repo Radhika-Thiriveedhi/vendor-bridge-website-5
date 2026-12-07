@@ -80,3 +80,26 @@ def test_products_api_list_scoped_to_business(client, seeded_env):
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     res_b = client.get("/products/api/list")
     assert res_b.status_code == 200 and res_b.get_json() == []
+
+
+def test_category_delete_blocks_populated_or_foreign_category(client, app, seeded_env):
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.post(f"/categories/{seeded_env['cat_a'].id}/delete").status_code == 403
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    pop_resp = client.post(f"/categories/{seeded_env['cat_a'].id}/delete", follow_redirects=True)
+    assert pop_resp.status_code == 200
+    assert b"still has assigned products" in pop_resp.data
+
+
+def test_empty_category_can_be_created_and_deleted(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    client.post("/categories/", data={"name": "Disposable Gear", "description": "Temp"}, follow_redirects=True)
+    with app.app_context():
+        cat = Category.query.filter_by(slug="disposable-gear").first()
+        assert cat is not None
+        cat_id = cat.id
+    del_resp = client.post(f"/categories/{cat_id}/delete", follow_redirects=True)
+    assert del_resp.status_code == 200
+    with app.app_context():
+        assert Category.query.filter_by(id=cat_id).first() is None
