@@ -63,3 +63,20 @@ def test_purchase_orders_api_list_hides_drafts_from_vendor(client, app, seeded_e
 
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert all(o["order_number"] != draft_no for o in client.get("/purchase-orders/api/list").get_json())
+
+
+def test_deliveries_api_list_role_scoping(client, app, seeded_env):
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Gasket", "quantity": 5, "unit_price": 8.0}],
+            {"title": "Shipment JSON PO", "status": "approved"},
+        )
+        dlv = create_dispatch_for_order(po, seeded_env["v1_user"], {"carrier_name": "BlueDart"})
+        dlv_no = dlv.delivery_number
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert any(d["delivery_number"] == dlv_no for d in client.get("/deliveries/api/list").get_json())
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get("/deliveries/api/list").get_json() == []
