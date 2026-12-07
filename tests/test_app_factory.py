@@ -24,3 +24,15 @@ def test_security_response_headers_and_cookie_flags(client):
     assert "geolocation=()" in (res.headers.get("Permissions-Policy") or "")
     assert Config.SESSION_COOKIE_HTTPONLY is True
     assert Config.SESSION_COOKIE_SAMESITE == "Lax"
+
+
+def test_coop_header_and_error_handlers(client, seeded_env):
+    from tests.conftest import login_as
+
+    res_404 = client.get("/nonexistent-vendorbridge-route")
+    assert res_404.status_code == 404
+    assert res_404.headers.get("Cross-Origin-Opener-Policy") == "same-origin"
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    res_403 = client.get("/admin/users")
+    assert res_403.status_code == 403
