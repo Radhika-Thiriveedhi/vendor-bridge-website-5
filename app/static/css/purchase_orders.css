@@ -1,0 +1,44 @@
+/* Purchase Order builder, financial breakdown, and print-ready styles */
+
+.vb-po-summary-box {
+  background: #faf8f3;
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  padding: 1.15rem;
+}
+
+.vb-po-grand-total {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--vb-primary);
+  font-family: var(--vb-font-mono);
+}
+
+.vb-print-sheet {
+  background: #ffffff;
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  padding: 2.2rem;
+  max-width: 900px;
+  margin: 1.5rem auto;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .vb-sidebar,
+  .vb-topbar,
+  .no-print {
+    display: none !important;
+  }
+  .vb-content {
+    padding: 0 !important;
+  }
+  .vb-print-sheet {
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,20 @@
+/* Procurement Reports & Analytics Styles */
+
+.vb-report-tabs .nav-link {
+  color: var(--vb-stone-700);
+  font-weight: 600;
+  border-radius: var(--vb-radius-sm);
+  padding: 0.5rem 0.95rem;
+}
+
+.vb-report-tabs .nav-link.active {
+  background-color: var(--vb-espresso) !important;
+  color: #ffffff !important;
+}
+
+.vb-report-highlight {
+  background: linear-gradient(135deg, #fffdf9 0%, #f5efe4 100%);
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  padding: 1.25rem;
+}

@@ -1,0 +1,49 @@
+/* Vendor directory, scorecard, and rating bar styling */
+
+.vb-vendor-card {
+  background: var(--vb-white);
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  padding: 1.2rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.vb-vendor-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--vb-shadow-sm);
+}
+
+.vb-vendor-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--vb-sand);
+  color: var(--vb-primary);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.vb-star-row {
+  color: var(--vb-ochre);
+  font-size: 0.92rem;
+}
+
+.vb-score-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--vb-sand);
+  overflow: hidden;
+}
+
+.vb-score-meter-fill {
+  height: 100%;
+  background: var(--vb-sage);
+  border-radius: 999px;
+}

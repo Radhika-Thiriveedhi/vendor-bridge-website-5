@@ -1,0 +1,45 @@
+/* RFQ & Side-by-Side Quotation Comparison Matrix Styles */
+
+.vb-comparison-grid {
+  overflow-x: auto;
+}
+
+.vb-compare-table th,
+.vb-compare-table td {
+  min-width: 175px;
+  vertical-align: top;
+}
+
+.vb-compare-col-lowest {
+  background-color: #f0f7f3 !important;
+  border-top: 3px solid var(--vb-sage) !important;
+}
+
+.vb-compare-col-best {
+  background-color: #fdf6ec !important;
+  border-top: 3px solid var(--vb-ochre) !important;
+}
+
+.vb-lowest-cell {
+  background-color: #e7f3ee !important;
+  color: #144d39;
+  font-weight: 700;
+}
+
+.vb-quote-summary-card {
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  background: var(--vb-white);
+  padding: 1.1rem;
+  height: 100%;
+}
+
+.vb-quote-summary-card.is-lowest {
+  border: 2px solid var(--vb-sage);
+  background: #f8fcfa;
+}
+
+.vb-quote-summary-card.is-selected {
+  border: 2px solid var(--vb-primary);
+  background: #fff9f6;
+}

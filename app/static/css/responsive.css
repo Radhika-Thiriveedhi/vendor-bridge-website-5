@@ -1,0 +1,33 @@
+/* Responsive layout breakpoints for tablets and mobile devices */
+
+@media (max-width: 991.98px) {
+  .vb-sidebar {
+    position: fixed;
+    left: -270px;
+    top: 0;
+    transition: left 0.22s ease;
+  }
+
+  .vb-sidebar.open {
+    left: 0;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .vb-topbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .vb-content {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .vb-hero {
+    padding: 2.5rem 0 2rem;
+  }
+
+  .vb-kpi-value {
+    font-size: 1.35rem;
+  }
+}

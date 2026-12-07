@@ -1,0 +1,158 @@
+/* ==========================================================================
+   VendorBridge — Authenticated Dashboard Shell & KPI Styles
+   ========================================================================== */
+
+.vb-app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.vb-sidebar {
+  width: 262px;
+  flex-shrink: 0;
+  background: var(--vb-espresso);
+  color: #d6cfc4;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 1030;
+}
+
+.vb-sidebar-header {
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vb-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.08rem;
+}
+
+.vb-sidebar-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.vb-sidebar-section {
+  padding: 0.9rem 1.2rem 0.35rem;
+  font-size: 0.69rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9c9488;
+  font-weight: 700;
+}
+
+.vb-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.56rem 1.1rem;
+  margin: 0.12rem 0.65rem;
+  border-radius: var(--vb-radius-sm);
+  color: #d6cfc4;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vb-nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.vb-nav-link.active {
+  background: var(--vb-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.vb-sidebar-footer {
+  margin-top: auto;
+  padding: 1rem 1.15rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.vb-main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.vb-topbar {
+  background: var(--vb-white);
+  border-bottom: 1px solid var(--vb-border);
+  padding: 0.8rem 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.vb-content {
+  padding: 1.6rem;
+  flex: 1;
+}
+
+/* ── KPI Metric Cards ── */
+.vb-kpi-card {
+  background: var(--vb-white);
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--vb-shadow-xs);
+  position: relative;
+  overflow: hidden;
+}
+
+.vb-kpi-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--vb-primary);
+}
+
+.vb-kpi-card.sage::before { background: var(--vb-sage); }
+.vb-kpi-card.ochre::before { background: var(--vb-ochre); }
+.vb-kpi-card.espresso::before { background: var(--vb-espresso); }
+
+.vb-kpi-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vb-stone-500);
+  font-weight: 700;
+}
+
+.vb-kpi-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--vb-espresso);
+  margin: 0.25rem 0 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vb-kpi-sub {
+  font-size: 0.82rem;
+  color: var(--vb-stone-600);
+}
+
+.vb-chart-box {
+  position: relative;
+  height: 270px;
+}

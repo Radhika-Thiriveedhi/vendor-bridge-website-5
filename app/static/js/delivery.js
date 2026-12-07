@@ -1,0 +1,35 @@
+/* VendorBridge — Goods Receiving Discrepancy Assistant */
+(function () {
+  document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('goodsReceiptForm');
+    if (!form) return;
+
+    const updateWarnings = function () {
+      form.querySelectorAll('.receipt-line-row').forEach(function (row) {
+        const dispatched = parseFloat(row.dataset.dispatched || '0') || 0;
+        const recvEl = row.querySelector('.recv-qty');
+        const dmgEl = row.querySelector('.dmg-qty');
+        const missEl = row.querySelector('.miss-qty');
+        const badge = row.querySelector('.condition-preview');
+        const recv = parseFloat(recvEl ? recvEl.value : '0') || 0;
+        const dmg = parseFloat(dmgEl ? dmgEl.value : '0') || 0;
+        const miss = parseFloat(missEl ? missEl.value : '0') || 0;
+
+        if (!badge) return;
+        if (dmg > 0 || miss > 0) {
+          badge.textContent = 'Issue Flagged';
+          badge.className = 'vb-badge vb-badge-issue_reported condition-preview';
+        } else if (recv < dispatched) {
+          badge.textContent = 'Partial Receipt';
+          badge.className = 'vb-badge vb-badge-partially_received condition-preview';
+        } else {
+          badge.textContent = 'Full & Good';
+          badge.className = 'vb-badge vb-badge-received condition-preview';
+        }
+      });
+    };
+
+    form.addEventListener('input', updateWarnings);
+    updateWarnings();
+  });
+})();

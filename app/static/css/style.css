@@ -1,0 +1,352 @@
+/* ==========================================================================
+   VendorBridge — Main Design System
+   Warm Editorial Ledger Aesthetic (Terracotta, Espresso Charcoal, Forest Sage)
+   Deliberately avoids generic AI-blue styling across buttons, links, and focus.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Brand Terracotta & Earthy Accents */
+  --vb-primary: #b84a27;
+  --vb-primary-hover: #9a3b1d;
+  --vb-primary-soft: #faeae4;
+  --vb-ochre: #c97b1e;
+  --vb-ochre-soft: #fdf4e4;
+  --vb-sage: #1f6f54;
+  --vb-sage-soft: #e7f3ee;
+  --vb-crimson: #9f2d2d;
+  --vb-crimson-soft: #fbeaea;
+
+  /* Warm Stone Neutrals & Espresso Surfaces */
+  --vb-espresso: #1c1917;
+  --vb-espresso-800: #292524;
+  --vb-stone-700: #44403c;
+  --vb-stone-600: #57534e;
+  --vb-stone-500: #78716c;
+  --vb-stone-400: #a8a29e;
+  --vb-border: #e3ddd3;
+  --vb-sand: #efeae1;
+  --vb-paper: #f7f5f0;
+  --vb-white: #ffffff;
+
+  /* Typography */
+  --vb-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --vb-font-serif: 'Newsreader', Georgia, serif;
+  --vb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Shadows & Radii */
+  --vb-shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --vb-shadow-sm: 0 4px 12px rgba(28, 25, 23, 0.06);
+  --vb-shadow-md: 0 12px 28px rgba(28, 25, 23, 0.08);
+  --vb-radius-sm: 8px;
+  --vb-radius-md: 12px;
+  --vb-radius-lg: 18px;
+
+  /* Bootstrap 5 Variable Overrides (eliminate default Bootstrap blue) */
+  --bs-primary: #b84a27;
+  --bs-primary-rgb: 184, 74, 39;
+  --bs-secondary: #57534e;
+  --bs-success: #1f6f54;
+  --bs-warning: #c97b1e;
+  --bs-danger: #9f2d2d;
+  --bs-info: #6b5b4d;
+  --bs-link-color: #9a3b1d;
+  --bs-link-hover-color: #7c2d12;
+  --bs-body-bg: #f7f5f0;
+  --bs-body-color: #1c1917;
+  --bs-border-color: #e3ddd3;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--vb-font-sans);
+  background-color: var(--vb-paper);
+  color: var(--vb-espresso);
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1, h2, h3, .font-editorial {
+  font-family: var(--vb-font-serif);
+  letter-spacing: -0.015em;
+  color: var(--vb-espresso);
+}
+
+.mono, .code-ref, .tabular-nums {
+  font-family: var(--vb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--vb-primary);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+a:hover {
+  color: var(--vb-primary-hover);
+}
+
+/* ── Accessible Focus Rings (Warm Terracotta) ── */
+:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  outline: 2px solid rgba(184, 74, 39, 0.45);
+  outline-offset: 2px;
+  border-color: var(--vb-primary) !important;
+  box-shadow: 0 0 0 0.2rem rgba(184, 74, 39, 0.16) !important;
+}
+
+.form-check-input:checked {
+  background-color: var(--vb-primary);
+  border-color: var(--vb-primary);
+}
+
+/* ── Buttons (Terracotta, Espresso, Sage — zero blue) ── */
+.btn {
+  font-family: var(--vb-font-sans);
+  font-weight: 600;
+  border-radius: var(--vb-radius-sm);
+  padding: 0.54rem 1.1rem;
+  transition: all 0.16s ease;
+}
+
+.btn-primary {
+  background-color: var(--vb-primary) !important;
+  border-color: var(--vb-primary) !important;
+  color: #fff !important;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--vb-primary-hover) !important;
+  border-color: var(--vb-primary-hover) !important;
+  transform: translateY(-1px);
+}
+
+.btn-outline-primary {
+  color: var(--vb-primary) !important;
+  border-color: var(--vb-primary) !important;
+  background: transparent;
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--vb-primary) !important;
+  color: #fff !important;
+}
+
+.btn-dark, .btn-espresso {
+  background-color: var(--vb-espresso) !important;
+  border-color: var(--vb-espresso) !important;
+  color: #fff !important;
+}
+
+.btn-dark:hover, .btn-espresso:hover {
+  background-color: var(--vb-espresso-800) !important;
+}
+
+.btn-sage {
+  background-color: var(--vb-sage);
+  border-color: var(--vb-sage);
+  color: #fff;
+}
+
+.btn-sage:hover {
+  background-color: #175741;
+  color: #fff;
+}
+
+.btn-sand {
+  background-color: var(--vb-sand);
+  border-color: var(--vb-border);
+  color: var(--vb-espresso);
+}
+
+.btn-sand:hover {
+  background-color: #e6dfd3;
+  color: var(--vb-espresso);
+}
+
+/* ── Cards & Ledger Containers ── */
+.vb-card {
+  background: var(--vb-white);
+  border: 1px solid var(--vb-border);
+  border-radius: var(--vb-radius-md);
+  box-shadow: var(--vb-shadow-xs);
+}
+
+.vb-card-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--vb-border);
+  background: #fcfbf8;
+  border-radius: var(--vb-radius-md) var(--vb-radius-md) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.vb-card-body {
+  padding: 1.25rem;
+}
+
+/* ── Public Navbar & Hero ── */
+.vb-public-nav {
+  background: rgba(247, 245, 240, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--vb-border);
+}
+
+.vb-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--vb-espresso);
+}
+
+.vb-brand-mark img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.vb-hero {
+  padding: 4.5rem 0 3.5rem;
+  background: radial-gradient(circle at 88% 12%, #f4e6d8 0%, #f7f5f0 56%);
+  border-bottom: 1px solid var(--vb-border);
+}
+
+.vb-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--vb-primary-soft);
+  color: var(--vb-primary-hover);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ── Status Badges (Earthy Tones) ── */
+.vb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.vb-badge-open, .vb-badge-active, .vb-badge-approved, .vb-badge-selected, .vb-badge-received, .vb-badge-completed, .vb-badge-delivered {
+  background: var(--vb-sage-soft);
+  color: #16543f;
+}
+
+.vb-badge-pending, .vb-badge-pending_approval, .vb-badge-submitted, .vb-badge-dispatched, .vb-badge-in_transit, .vb-badge-partially_received, .vb-badge-scheduled {
+  background: var(--vb-ochre-soft);
+  color: #8f530d;
+}
+
+.vb-badge-awarded, .vb-badge-sent, .vb-badge-preferred {
+  background: var(--vb-primary-soft);
+  color: var(--vb-primary-hover);
+}
+
+.vb-badge-rejected, .vb-badge-cancelled, .vb-badge-issue_reported, .vb-badge-suspended, .vb-badge-inactive {
+  background: var(--vb-crimson-soft);
+  color: var(--vb-crimson);
+}
+
+.vb-badge-draft, .vb-badge-closed, .vb-badge-invited {
+  background: var(--vb-sand);
+  color: var(--vb-stone-700);
+}
+
+/* ── Tables ── */
+.table.vb-table {
+  margin-bottom: 0;
+}
+
+.table.vb-table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vb-stone-600);
+  background: #faf8f3;
+  border-bottom: 1px solid var(--vb-border);
+  padding: 0.78rem 1rem;
+  font-weight: 700;
+}
+
+.table.vb-table tbody td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #efece5;
+}
+
+.table.vb-table tbody tr:hover {
+  background-color: #fcfaf6;
+}
+
+/* ── Alerts Override ── */
+.alert {
+  border-radius: var(--vb-radius-sm);
+  border-width: 1px;
+}
+
+.alert-info {
+  background-color: var(--vb-sand);
+  border-color: var(--vb-border);
+  color: var(--vb-espresso);
+}
+
+.alert-success {
+  background-color: var(--vb-sage-soft);
+  border-color: #b7decb;
+  color: #144d39;
+}
+
+.alert-warning {
+  background-color: var(--vb-ochre-soft);
+  border-color: #f0d7a7;
+  color: #7c470b;
+}
+
+.alert-danger {
+  background-color: var(--vb-crimson-soft);
+  border-color: #e7b8b8;
+  color: #7f2020;
+}
+
+/* ── Footer ── */
+.vb-footer {
+  background: var(--vb-espresso);
+  color: #d6cfc4;
+  padding: 2.5rem 0;
+  margin-top: 4rem;
+}
+
+.vb-footer a {
+  color: #e7dfd5;
+}
+
+.vb-footer a:hover {
+  color: #f4b69e;
+}
