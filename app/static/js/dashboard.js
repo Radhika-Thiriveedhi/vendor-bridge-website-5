@@ -1,4 +1,7 @@
-/* VendorBridge — Dashboard Chart Loader */
+/**
+ * VendorBridge — Dashboard Chart Loader
+ * Fetches role-scoped monthly spend & vendor spend analytics via JSON API.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const spendCanvas = document.getElementById('dashboardSpendChart');
@@ -9,7 +12,7 @@
     fetch('/dashboard/api/charts', { headers: { 'Accept': 'application/json' } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (payload) {
-        if (!payload) return;
+        if (!payload || typeof payload !== 'object') return;
         if (spendCanvas) {
           window.VBCharts.renderSpendTrend(spendCanvas, payload.monthly_labels || [], payload.monthly_values || []);
         }
