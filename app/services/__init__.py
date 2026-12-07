@@ -8,6 +8,7 @@ from app.services.purchase_order_service import (
     create_po_from_quotation,
     create_purchase_order,
     generate_purchase_order_pdf,
+    is_valid_po_transition,
     transition_purchase_order_status,
     update_purchase_order,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "create_po_from_quotation",
     "create_purchase_order",
     "generate_purchase_order_pdf",
+    "is_valid_po_transition",
     "transition_purchase_order_status",
     "update_purchase_order",
     "close_quotation_request",
