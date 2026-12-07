@@ -24,3 +24,24 @@ def test_notification_service_team_exclusion_and_activity_log(app, seeded_env):
 
         entry = log_activity("unit_test_event", entity_type="system", details="Logged event", commit=True)
         assert ActivityLog.query.filter_by(id=entry.id).first() is not None
+
+
+def test_notifications_routes_and_cross_user_read_guard(client, app, seeded_env):
+    with app.app_context():
+        n1 = notify_user(seeded_env["owner_a"].id, "Alert One", "First", link_url="/dashboard", commit=True)
+        n2 = notify_user(seeded_env["owner_a"].id, "Alert Two", "Second", commit=True)
+        n1_id, n2_id = n1.id, n2.id
+
+    # Cross-user mark-read MUST return 403
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.post(f"/notifications/{n1_id}/read").status_code == 403
+
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/notifications/count").get_json()["unread_count"] == 2
+    assert client.get("/notifications/").status_code == 200
+
+    assert client.post(f"/notifications/{n1_id}/read", follow_redirects=False).status_code == 302
+    assert client.get("/notifications/count").get_json()["unread_count"] == 1
+
+    assert client.post("/notifications/mark-all-read", follow_redirects=True).status_code == 200
+    assert client.get("/notifications/count").get_json()["unread_count"] == 0
