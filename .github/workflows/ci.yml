@@ -32,3 +32,6 @@ jobs:
 
       - name: Run platform health verification
         run: python scripts/verify_platform.py
+
+      - name: Run repository quality & hygiene checks
+        run: python scripts/check_quality.py
