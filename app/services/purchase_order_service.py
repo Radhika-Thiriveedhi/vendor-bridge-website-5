@@ -177,7 +177,8 @@ def update_purchase_order(po: PurchaseOrder, items_data: list[dict], header_data
     po.payment_terms = (header_data.get("payment_terms") or po.payment_terms).strip()
     po.notes = (header_data.get("notes") or "").strip() or None
 
-    PurchaseOrderItem.query.filter_by(order_id=po.id).delete()
+    po.items.clear()
+    db.session.flush()
     subtotal = 0.0
     for row in items_data:
         item_name = (row.get("item_name") or "").strip()

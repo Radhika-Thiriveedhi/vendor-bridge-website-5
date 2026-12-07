@@ -148,7 +148,8 @@ def submit_vendor_quotation(
     existing = Quotation.query.filter_by(request_id=rfq.id, vendor_id=vendor.id).first()
     if existing:
         quotation = existing
-        QuotationLine.query.filter_by(quotation_id=quotation.id).delete()
+        quotation.lines.clear()
+        db.session.flush()
     else:
         quotation = Quotation(
             request_id=rfq.id,
