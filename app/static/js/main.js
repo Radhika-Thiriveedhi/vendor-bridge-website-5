@@ -46,3 +46,24 @@
     }
   });
 })();
+
+/** Shared tax, clamped-discount, shipping calculator & summary preview formatter. */
+window.VBComputeFinancialSummary = function (form, subtotal, ids) {
+  const getVal = function (name) {
+    const el = form.querySelector('[name="' + name + '"]');
+    return Math.max(0, parseFloat(el ? el.value : '0') || 0);
+  };
+  const taxRate = getVal('tax_rate');
+  const discount = getVal('discount_amount');
+  const shipping = getVal('shipping_cost');
+  const taxable = Math.max(0, subtotal - Math.min(subtotal, discount));
+  const tax = taxable * (taxRate / 100);
+  const grand = taxable + tax + shipping;
+  const setTxt = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = (Number.isFinite(val) ? val : 0).toFixed(2);
+  };
+  setTxt(ids.subtotal, subtotal);
+  setTxt(ids.tax, tax);
+  setTxt(ids.grand, grand);
+};
