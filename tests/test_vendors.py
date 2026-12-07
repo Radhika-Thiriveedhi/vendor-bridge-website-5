@@ -54,3 +54,18 @@ def test_vendor_can_supply_multiple_businesses_and_associate_products(client, se
     )
     assert prod_resp.status_code == 200
     assert b"SUP1-BOLT" in prod_resp.data
+
+
+def test_vendor_service_search_status_and_preferred_filter(app, seeded_env):
+    from app.services.vendor_service import ensure_business_vendor_link, get_vendors_for_business
+
+    with app.app_context():
+        pref = get_vendors_for_business(seeded_env["biz_a"].id, status="preferred")
+        assert len(pref) == 1 and pref[0]["vendor"].id == seeded_env["v1"].id
+
+        search = get_vendors_for_business(seeded_env["biz_a"].id, search="Supplier Two")
+        assert len(search) == 1 and search[0]["vendor"].id == seeded_env["v2"].id
+
+        link1 = ensure_business_vendor_link(seeded_env["biz_a"].id, seeded_env["v3"].id)
+        link2 = ensure_business_vendor_link(seeded_env["biz_a"].id, seeded_env["v3"].id)
+        assert link1.id == link2.id
