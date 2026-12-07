@@ -1,4 +1,7 @@
-/* VendorBridge — Vendor Directory Quick Filtering */
+/**
+ * VendorBridge — Vendor Directory Quick Filtering
+ * Performs live client-side filtering across vendor cards.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const quickFilter = document.getElementById('vendorQuickFilter');
