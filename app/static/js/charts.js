@@ -9,6 +9,11 @@ window.VBCharts = (function () {
     '#657b3c'  // Olive Moss
   ];
 
+  function _toSafeSeries(values) {
+    return (values || []).map(function (v) { const n = Number(v); return Number.isFinite(n) ? n : 0; });
+  }
+
+  /** Render monthly procurement spend trend line chart. */
   function renderSpendTrend(canvas, labels, values) {
     if (!canvas || typeof Chart === 'undefined') return;
     new Chart(canvas, {
