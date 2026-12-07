@@ -74,3 +74,11 @@ def is_valid_email_format(email: str | None) -> bool:
     if not email or not isinstance(email, str):
         return False
     return bool(re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email.strip()))
+
+
+def sanitize_search_query(value: str | None, max_len: int = 100) -> str:
+    """Collapse excessive whitespace and limit query string length."""
+    if not value or not isinstance(value, str):
+        return ""
+    collapsed = re.sub(r"\s+", " ", value).strip()
+    return collapsed[:max_len]
