@@ -47,3 +47,10 @@
   position: sticky;
   top: 1.25rem;
 }
+
+@media print {
+  .vb-po-summary-box, table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
