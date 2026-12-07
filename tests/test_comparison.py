@@ -105,3 +105,25 @@ def test_comparison_excludes_rejected_and_zero_priced_quotes(app, seeded_env):
         assert matrix["eligible_count"] == 0
         assert any("zero-priced" in msg for msg in matrix["entries"][0]["ineligible_reasons"]) or len(matrix["entries"]) == 2
         assert q1.total_amount == 0.0
+
+
+def test_select_winning_quotation_rejects_mismatched_rfq(app, seeded_env):
+    import pytest
+    with app.app_context():
+        rfq1 = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "RFQ One", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Item 1", "quantity": 2}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        rfq2 = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "RFQ Two", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Item 2", "quantity": 2}],
+            vendor_ids=[seeded_env["v1"].id],
+        )
+        q_from_1 = submit_vendor_quotation(rfq1, seeded_env["v1"], {rfq1.items[0].id: {"unit_price": 10.0}})
+        with pytest.raises(ValueError, match="does not belong"):
+            select_winning_quotation(rfq2, q_from_1, seeded_env["manager_a"].id)
