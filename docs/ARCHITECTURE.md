@@ -14,3 +14,8 @@ VendorBridge uses a modular Flask Application Factory architecture with clean se
 ## Frontend Modules (`app/static/`)
 - **Stylesheets**: Modular tokens and print layouts across `style.css`, `dashboard.css`, `purchase_orders.css`, `quotations.css`, `reports.css`, `vendors.css`, and `responsive.css`.
 - **Scripts**: Vanilla ES6 helpers in `main.js`, `charts.js`, `comparison.js`, `dashboard.js`, `delivery.js`, `purchase_order.js`, `quotation.js`, and `vendor.js`.
+
+## Utility Helpers (`app/utils/`)
+- `currency.py`: Multi-currency symbol formatting, `normalize_currency_code`, and `calculate_financial_totals`.
+- `validators.py`: Numeric coercion, date parsing, percentage clamping, email validation, and search sanitization.
+- `file_handler.py`: Extension verification and traversal-safe upload resolution.
