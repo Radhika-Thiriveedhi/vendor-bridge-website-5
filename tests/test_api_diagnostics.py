@@ -24,3 +24,26 @@ def test_categories_api_list_business_scoping(client, seeded_env):
 
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert client.get("/categories/api/list").get_json() == []
+
+
+def test_rfqs_api_list_tenant_and_vendor_scoping(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "JSON Scoped RFQ", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Pin", "quantity": 5}],
+            [seeded_env["v1"].id],
+        )
+        req_num = rfq.request_number
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert any(x["request_number"] == req_num for x in client.get("/rfqs/api/list").get_json())
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert any(x["request_number"] == req_num for x in client.get("/rfqs/api/list").get_json())
+
+    login_as(client, seeded_env["v3_user"].email, seeded_env["password"])
+    assert all(x["request_number"] != req_num for x in client.get("/rfqs/api/list").get_json())
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get("/rfqs/api/list").get_json() == []
