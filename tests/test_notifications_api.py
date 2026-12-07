@@ -45,3 +45,12 @@ def test_notifications_routes_and_cross_user_read_guard(client, app, seeded_env)
 
     assert client.post("/notifications/mark-all-read", follow_redirects=True).status_code == 200
     assert client.get("/notifications/count").get_json()["unread_count"] == 0
+
+
+def test_notify_admins_dispatches_to_platform_admins(app, seeded_env):
+    from app.services.notification_service import notify_admins
+
+    with app.app_context():
+        sent = notify_admins("Audit Alert", "New vendor pending verification")
+        assert len(sent) >= 1
+        assert all(n.user_id == seeded_env["admin"].id for n in sent)
