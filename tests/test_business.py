@@ -53,3 +53,10 @@ def test_owner_cannot_toggle_other_business_member(client, app, seeded_env):
 def test_purchase_manager_cannot_access_member_management(client, seeded_env):
     login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
     assert client.get("/business/members/").status_code == 403
+
+
+def test_manager_can_view_business_profile_but_cannot_edit(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/business/").status_code == 200
+    assert client.get("/business/edit").status_code == 403
+    assert client.post("/business/edit", data={"business_name": "Hack", "email": "x@x.com"}).status_code == 403
