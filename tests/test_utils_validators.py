@@ -6,6 +6,7 @@ from app.utils.validators import (
     is_valid_email_format,
     parse_date,
     safe_float,
+    sanitize_search_query,
     safe_int,
     slugify_text,
     truncate_text,
@@ -32,3 +33,15 @@ def test_validators_numeric_and_date_bounds():
     assert parse_date(date(2026, 1, 15)) == date(2026, 1, 15)
     assert parse_date("bad-date", default=date(2026, 1, 1)) == date(2026, 1, 1)
     assert parse_date("") is None
+
+
+def test_validators_slug_rating_truncate_and_search():
+    assert slugify_text("Steel Bolts & Nuts!") == "steel-bolts-nuts"
+    assert slugify_text("   ") == "item"
+    assert validate_rating_score(99) == 5
+    assert validate_rating_score(-3) == 1
+    assert validate_rating_score("bad", default=4) == 4
+    assert truncate_text("Short", 20) == "Short"
+    assert truncate_text("A" * 30, 10) == "AAAAAAA..."
+    assert sanitize_search_query("  brass   valves  ") == "brass valves"
+    assert sanitize_search_query(None) == ""
