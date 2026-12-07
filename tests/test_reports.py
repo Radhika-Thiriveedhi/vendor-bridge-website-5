@@ -59,3 +59,14 @@ def test_reports_deny_vendor_and_admin_direct_tenant_views(client, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get("/reports/").status_code == 403
     assert client.get("/reports/api/summary").status_code == 403
+
+
+def test_report_csv_exports_include_expected_headers(app, seeded_env):
+    from app.services.report_service import export_report_csv
+
+    with app.app_context():
+        fname, csv_body = export_report_csv("spending", seeded_env["biz_a"].id, "USD")
+        assert fname.endswith(".csv")
+        assert "PO #" in csv_body and "Total Amount" in csv_body
+        fname_v, csv_v = export_report_csv("vendor", seeded_env["biz_a"].id, "USD")
+        assert "Vendor" in csv_v and fname_v.endswith(".csv")
