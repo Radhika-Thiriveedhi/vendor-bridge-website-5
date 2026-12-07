@@ -124,3 +124,18 @@ def can_approve_purchase_order(user=None) -> bool:
     if not target or not getattr(target, "is_authenticated", False):
         return False
     return target.role in ("business_owner", "admin")
+
+
+def can_edit_purchase_order(order, user=None) -> bool:
+    """Allow procurement team of the owning business to edit draft or rejected orders."""
+    target = user or current_user
+    if not target or not getattr(target, "is_authenticated", False):
+        return False
+    if target.role not in ("business_owner", "purchase_manager", "admin"):
+        return False
+    if order.status not in ("draft", "rejected"):
+        return False
+    if target.role == "admin":
+        return True
+    business = get_current_business(target)
+    return business is not None and order.business_id == business.id
