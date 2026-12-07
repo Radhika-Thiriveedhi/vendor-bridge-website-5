@@ -20,6 +20,14 @@
       });
     });
 
+    // Close mobile sidebar gracefully when Escape is pressed
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
     // Poll unread notification counter for authenticated users
     const badge = document.getElementById('unreadNotifBadge');
     if (badge) {
