@@ -114,3 +114,10 @@ def log_activity(
     if commit:
         db.session.commit()
     return entry
+
+
+def mark_all_notifications_read(user_id: int) -> int:
+    """Mark all unread notifications for user_id as read and return updated row count."""
+    updated = Notification.query.filter_by(user_id=user_id, is_read=False).update({"is_read": True})
+    db.session.commit()
+    return int(updated or 0)
