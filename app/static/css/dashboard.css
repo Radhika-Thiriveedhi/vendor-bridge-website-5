@@ -170,3 +170,10 @@
     height: 220px;
   }
 }
+
+@media print {
+  .vb-chart-box {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
