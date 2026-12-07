@@ -112,3 +112,20 @@ def test_vendor_cannot_submit_own_rating(client, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get(f"/ratings/add/{seeded_env['v1'].id}").status_code == 403
     assert client.get(f"/ratings/vendor/{seeded_env['v2'].id}").status_code == 403
+
+
+def test_admin_console_views_and_vendor_toggle(client, app, seeded_env):
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    for route in ("/admin/users", "/admin/businesses", "/admin/vendors", "/admin/activity-logs"):
+        assert client.get(route).status_code == 200
+
+    assert client.post(f"/admin/vendors/{seeded_env['v3'].id}/toggle", follow_redirects=True).status_code == 200
+    with app.app_context():
+        assert Vendor.query.filter_by(id=seeded_env["v3"].id).first().status == "suspended"
+
+
+def test_non_admin_denied_admin_mutations(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/admin/api/summary").status_code == 403
+    assert client.post(f"/admin/users/{seeded_env['v1_user'].id}/toggle").status_code == 403
+    assert client.post(f"/admin/businesses/{seeded_env['biz_a'].id}/status", data={"status": "suspended"}).status_code == 403
