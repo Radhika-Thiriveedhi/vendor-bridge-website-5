@@ -22,9 +22,27 @@ from app.utils.permissions import (
     can_view_purchase_order,
     ensure_business_record_access,
     get_current_business,
+    query_role_scoped_records,
 )
 
 bp = Blueprint("purchase_orders", __name__, url_prefix="/purchase-orders")
+
+
+def _extract_po_header_data(form, extra: dict | None = None) -> dict:
+    """Build normalized header payload dict from PurchaseOrderForm."""
+    data = {
+        "title": form.title.data,
+        "expected_delivery_date": form.expected_delivery_date.data,
+        "payment_terms": form.payment_terms.data,
+        "shipping_address": form.shipping_address.data,
+        "tax_rate": form.tax_rate.data,
+        "discount_amount": form.discount_amount.data,
+        "shipping_cost": form.shipping_cost.data,
+        "notes": form.notes.data,
+    }
+    if extra:
+        data.update(extra)
+    return data
 
 
 def _parse_po_items_from_form(form_data) -> list[dict]:
@@ -111,18 +129,7 @@ def create_order():
                 created_by_user=current_user,
                 vendor_id=form.vendor_id.data,
                 items_data=items_data,
-                header_data={
-                    "title": form.title.data,
-                    "expected_delivery_date": form.expected_delivery_date.data,
-                    "payment_terms": form.payment_terms.data,
-                    "shipping_address": form.shipping_address.data,
-                    "tax_rate": form.tax_rate.data,
-                    "discount_amount": form.discount_amount.data,
-                    "shipping_cost": form.shipping_cost.data,
-                    "notes": form.notes.data,
-                    "currency": business.currency,
-                    "status": status_target,
-                },
+                header_data=_extract_po_header_data(form, {"currency": business.currency, "status": status_target}),
             )
             flash(f"Purchase Order {po.order_number} created ({po.status.replace('_', ' ')}).", "success")
             return redirect(url_for("purchase_orders.order_details", order_id=po.id))
@@ -188,17 +195,7 @@ def edit_order(order_id):
             update_purchase_order(
                 order,
                 items_data=items_data,
-                header_data={
-                    "title": form.title.data,
-                    "expected_delivery_date": form.expected_delivery_date.data,
-                    "payment_terms": form.payment_terms.data,
-                    "shipping_address": form.shipping_address.data,
-                    "tax_rate": form.tax_rate.data,
-                    "discount_amount": form.discount_amount.data,
-                    "shipping_cost": form.shipping_cost.data,
-                    "notes": form.notes.data,
-                    "resubmit": request.form.get("action_mode") == "submit",
-                },
+                header_data=_extract_po_header_data(form, {"resubmit": request.form.get("action_mode") == "submit"}),
                 actor_user=current_user,
             )
             flash(f"Purchase Order {order.order_number} updated.", "success")
@@ -315,26 +312,7 @@ def order_pdf(order_id):
 @login_required
 def api_list():
     """Return accessible Purchase Orders as JSON with status and fulfillment percentage."""
-    if current_user.role in ("business_owner", "purchase_manager"):
-        business = get_current_business()
-        orders = (
-            PurchaseOrder.query.filter_by(business_id=business.id)
-            .order_by(PurchaseOrder.created_at.desc())
-            .all()
-            if business
-            else []
-        )
-    elif current_user.role == "vendor" and current_user.vendor_profile:
-        orders = (
-            PurchaseOrder.query.filter_by(vendor_id=current_user.vendor_profile.id)
-            .filter(PurchaseOrder.status != "draft")
-            .order_by(PurchaseOrder.created_at.desc())
-            .all()
-        )
-    elif current_user.role == "admin":
-        orders = PurchaseOrder.query.order_by(PurchaseOrder.created_at.desc()).all()
-    else:
-        abort(403)
+    orders = query_role_scoped_records(PurchaseOrder, extra_vendor_clause=(PurchaseOrder.status != "draft"))
 
     return jsonify([
         {

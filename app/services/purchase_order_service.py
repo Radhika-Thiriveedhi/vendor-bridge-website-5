@@ -26,6 +26,57 @@ def generate_order_number() -> str:
     return _next_sequence_number(PurchaseOrder, "order_number", "PO")
 
 
+def _apply_po_items_and_totals(
+    po: PurchaseOrder,
+    items_data: list[dict],
+    header_data: dict,
+    default_tax_rate: float = 0.0,
+    default_discount: float = 0.0,
+    default_shipping: float = 0.0,
+    resolve_product: bool = False,
+) -> None:
+    """Populate PO line items and recompute subtotal, discount, tax, and grand total."""
+    subtotal = 0.0
+    for row in items_data:
+        product_id = row.get("product_id")
+        product = db.session.get(Product, int(product_id)) if (resolve_product and product_id) else None
+        item_name = (row.get("item_name") or (product.name if product else "")).strip()
+        if not item_name:
+            continue
+        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
+        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
+        line_total = round(qty * unit_price, 2)
+        subtotal += line_total
+        sku_val = (row.get("sku") or (product.sku if product else "") or "").strip() or None
+        uom_val = (row.get("unit_of_measure") or (product.unit_of_measure if product else "pcs")).strip()
+        db.session.add(
+            PurchaseOrderItem(
+                order_id=po.id,
+                product_id=product.id if (resolve_product and product) else row.get("product_id"),
+                item_name=item_name,
+                sku=sku_val,
+                unit_of_measure=uom_val,
+                quantity=qty,
+                unit_price=unit_price,
+                tax_percent=safe_float(row.get("tax_percent"), default=0.0, minimum=0.0),
+                line_total=line_total,
+            )
+        )
+
+    totals = calculate_financial_totals(
+        subtotal=subtotal,
+        tax_rate=safe_float(header_data.get("tax_rate"), default=default_tax_rate, minimum=0.0),
+        discount_amount=safe_float(header_data.get("discount_amount"), default=default_discount, minimum=0.0),
+        shipping_cost=safe_float(header_data.get("shipping_cost"), default=default_shipping, minimum=0.0),
+    )
+    po.subtotal = totals["subtotal"]
+    po.tax_rate = totals["tax_rate"]
+    po.tax_amount = totals["tax_amount"]
+    po.discount_amount = totals["discount_amount"]
+    po.shipping_cost = totals["shipping_cost"]
+    po.total_amount = totals["total_amount"]
+
+
 def create_purchase_order(
     business_id: int,
     created_by_user,
@@ -63,42 +114,7 @@ def create_purchase_order(
     db.session.add(po)
     db.session.flush()
 
-    subtotal = 0.0
-    for row in items_data:
-        product_id = row.get("product_id")
-        product = db.session.get(Product, int(product_id)) if product_id else None
-        item_name = (row.get("item_name") or (product.name if product else "")).strip()
-        if not item_name:
-            continue
-        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
-        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
-        line_total = round(qty * unit_price, 2)
-        subtotal += line_total
-        po_item = PurchaseOrderItem(
-            order_id=po.id,
-            product_id=product.id if product else None,
-            item_name=item_name,
-            sku=(row.get("sku") or (product.sku if product else "") or "").strip() or None,
-            unit_of_measure=(row.get("unit_of_measure") or (product.unit_of_measure if product else "pcs")).strip(),
-            quantity=qty,
-            unit_price=unit_price,
-            tax_percent=safe_float(row.get("tax_percent"), default=0.0, minimum=0.0),
-            line_total=line_total,
-        )
-        db.session.add(po_item)
-
-    totals = calculate_financial_totals(
-        subtotal=subtotal,
-        tax_rate=safe_float(header_data.get("tax_rate"), default=0.0, minimum=0.0),
-        discount_amount=safe_float(header_data.get("discount_amount"), default=0.0, minimum=0.0),
-        shipping_cost=safe_float(header_data.get("shipping_cost"), default=0.0, minimum=0.0),
-    )
-    po.subtotal = totals["subtotal"]
-    po.tax_rate = totals["tax_rate"]
-    po.tax_amount = totals["tax_amount"]
-    po.discount_amount = totals["discount_amount"]
-    po.shipping_cost = totals["shipping_cost"]
-    po.total_amount = totals["total_amount"]
+    _apply_po_items_and_totals(po, items_data, header_data, resolve_product=True)
 
     if po.status == "pending_approval":
         notify_business_team(
@@ -179,40 +195,7 @@ def update_purchase_order(po: PurchaseOrder, items_data: list[dict], header_data
 
     po.items.clear()
     db.session.flush()
-    subtotal = 0.0
-    for row in items_data:
-        item_name = (row.get("item_name") or "").strip()
-        if not item_name:
-            continue
-        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
-        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
-        line_total = round(qty * unit_price, 2)
-        subtotal += line_total
-        db.session.add(
-            PurchaseOrderItem(
-                order_id=po.id,
-                product_id=row.get("product_id"),
-                item_name=item_name,
-                sku=(row.get("sku") or "").strip() or None,
-                unit_of_measure=(row.get("unit_of_measure") or "pcs").strip(),
-                quantity=qty,
-                unit_price=unit_price,
-                line_total=line_total,
-            )
-        )
-
-    totals = calculate_financial_totals(
-        subtotal=subtotal,
-        tax_rate=safe_float(header_data.get("tax_rate"), default=po.tax_rate, minimum=0.0),
-        discount_amount=safe_float(header_data.get("discount_amount"), default=po.discount_amount, minimum=0.0),
-        shipping_cost=safe_float(header_data.get("shipping_cost"), default=po.shipping_cost, minimum=0.0),
-    )
-    po.subtotal = totals["subtotal"]
-    po.tax_rate = totals["tax_rate"]
-    po.tax_amount = totals["tax_amount"]
-    po.discount_amount = totals["discount_amount"]
-    po.shipping_cost = totals["shipping_cost"]
-    po.total_amount = totals["total_amount"]
+    _apply_po_items_and_totals(po, items_data, header_data, po.tax_rate, po.discount_amount, po.shipping_cost, resolve_product=False)
 
     if header_data.get("resubmit"):
         po.status = "pending_approval"
