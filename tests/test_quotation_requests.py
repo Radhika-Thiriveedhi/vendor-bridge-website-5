@@ -97,3 +97,20 @@ def test_rfq_list_views_respect_business_isolation(client, app, seeded_env):
 
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert b"Alpha Only RFQ" not in client.get("/rfqs/").data
+
+
+def test_vendor_cannot_create_or_close_buyer_rfq(client, app, seeded_env):
+    from app.services.quotation_service import create_quotation_request
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "Protected Close RFQ", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Bolt", "quantity": 5}],
+            [seeded_env["v1"].id],
+        )
+        rfq_id = rfq.id
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/rfqs/create").status_code == 403
+    assert client.post(f"/rfqs/{rfq_id}/close").status_code == 403
