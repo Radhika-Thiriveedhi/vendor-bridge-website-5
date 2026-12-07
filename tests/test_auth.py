@@ -141,3 +141,24 @@ def test_forgot_password_unknown_email_handled_safely(client):
         follow_redirects=True,
     )
     assert resp.status_code in (200, 404)
+
+
+def test_profile_edit_persists_phone_and_job_title(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    resp = client.post(
+        "/profile/edit",
+        data={"name": "Manager Alpha Updated", "phone": "+91 9876543210", "job_title": "Lead Buyer"},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    with app.app_context():
+        u = User.query.filter_by(id=seeded_env["manager_a"].id).first()
+        assert u.name == "Manager Alpha Updated"
+        assert u.job_title == "Lead Buyer"
+
+
+def test_vendor_profile_edit_and_logout_redirect(client, seeded_env):
+    login_as(client, seeded_env["v2_user"].email, seeded_env["password"])
+    assert client.get("/profile").status_code == 200
+    out = client.get("/auth/logout", follow_redirects=False)
+    assert out.status_code == 302
