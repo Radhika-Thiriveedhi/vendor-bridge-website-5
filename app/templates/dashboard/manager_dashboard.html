@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Purchase Manager Dashboard — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Procurement Operations — {{ business.business_name }}</h2>
+    <p class="text-muted small mb-0">Issue RFQs, compare supplier bids side-by-side, manage POs, and inspect incoming shipments.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('rfq.create_request') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Create RFQ</a>
+    <a href="{{ url_for('purchase_orders.create_order') }}" class="btn btn-sand btn-sm"><i class="bi bi-receipt"></i> New PO</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card">
+      <div class="vb-kpi-label">Active RFQs</div>
+      <div class="vb-kpi-value">{{ open_rfqs|length }}</div>
+      <div class="vb-kpi-sub">Total RFQs: {{ reports.rfq_count }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card ochre">
+      <div class="vb-kpi-label">Orders In Pipeline</div>
+      <div class="vb-kpi-value">{{ reports.pending_order_count }}</div>
+      <div class="vb-kpi-sub">Awaiting approval or receipt</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card sage">
+      <div class="vb-kpi-label">Incoming Shipments</div>
+      <div class="vb-kpi-value">{{ incoming_deliveries|length }}</div>
+      <div class="vb-kpi-sub">Ready for receiving inspection</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card espresso">
+      <div class="vb-kpi-label">Bid Savings Identified</div>
+      <div class="vb-kpi-value">{{ reports.total_rfq_savings|currency(business.currency) }}</div>
+      <div class="vb-kpi-sub">Through competitive quoting</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">Recent RFQs &amp; Bid Comparisons</span>
+        <a href="{{ url_for('rfq.request_list') }}" class="small">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>RFQ #</th><th>Title</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for rfq in open_rfqs %}
+              <tr>
+                <td class="mono fw-semibold"><a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}">{{ rfq.request_number }}</a></td>
+                <td>{{ rfq.title|truncate_text(30) }}</td>
+                <td><span class="vb-badge vb-badge-{{ rfq.status }}">{{ rfq.status|status_label }}</span></td>
+                <td class="text-end"><a href="{{ url_for('comparison.compare_quotations', request_id=rfq.id) }}" class="btn btn-sm btn-outline-primary">Compare ({{ rfq.quotations.count() }})</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No RFQs created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">Incoming Deliveries to Receive</span>
+        <a href="{{ url_for('deliveries.delivery_list') }}" class="small">All Deliveries</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Delivery #</th><th>PO #</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for dlv in incoming_deliveries %}
+              <tr>
+                <td class="mono fw-semibold">{{ dlv.delivery_number }}</td>
+                <td class="mono">{{ dlv.order.order_number }}</td>
+                <td><span class="vb-badge vb-badge-{{ dlv.status }}">{{ dlv.status|status_label }}</span></td>
+                <td class="text-end"><a href="{{ url_for('deliveries.receive_items', delivery_id=dlv.id) }}" class="btn btn-sm btn-sage">Receive Items</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No incoming deliveries pending inspection.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

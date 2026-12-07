@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <span class="mono small text-muted">{{ product.sku }}</span>
+    <h2 class="fw-bold mb-0">{{ product.name }}</h2>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('products.edit_product', product_id=product.id) }}" class="btn btn-primary btn-sm">Edit Product</a>
+    <a href="{{ url_for('products.product_list') }}" class="btn btn-sand btn-sm">All Products</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Specification</h5>
+      <dl class="row small mb-0">
+        <dt class="col-sm-4 text-muted">Category</dt><dd class="col-sm-8">{{ product.category.name if product.category else 'Uncategorized' }}</dd>
+        <dt class="col-sm-4 text-muted">Unit of Measure</dt><dd class="col-sm-8">{{ product.unit_of_measure }}</dd>
+        <dt class="col-sm-4 text-muted">Reference Price</dt><dd class="col-sm-8 mono">{{ product.reference_price|currency }}</dd>
+        <dt class="col-sm-4 text-muted">Minimum Order Qty</dt><dd class="col-sm-8 mono">{{ product.min_order_qty }}</dd>
+        <dt class="col-sm-4 text-muted">Primary Vendor</dt><dd class="col-sm-8">{{ product.vendor.business_name if product.vendor else 'Multi-Vendor' }}</dd>
+        <dt class="col-sm-4 text-muted">Description</dt><dd class="col-sm-8">{{ product.description or '-' }}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Associated Suppliers</h5>
+      {% for vl in vendor_links %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div>
+            <a href="{{ url_for('vendors.vendor_details', vendor_id=vl.vendor_id) }}" class="fw-semibold">{{ vl.vendor.business_name }}</a>
+            <div class="text-muted">SKU: {{ vl.vendor_sku or product.sku }} &bull; {{ vl.lead_time_days }} days lead</div>
+          </div>
+          <span class="mono fw-bold">{{ vl.unit_price|currency }}</span>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No additional supplier pricing linked yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

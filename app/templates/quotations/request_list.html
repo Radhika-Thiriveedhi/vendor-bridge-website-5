@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Quotation Requests (RFQs) — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Quotation Requests (RFQs)</h2>
+    <p class="text-muted small mb-0">Create RFQs, invite approved suppliers, track responses, and compare bids side-by-side.</p>
+  </div>
+  <a href="{{ url_for('rfq.create_request') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Create RFQ</a>
+</div>
+
+<div class="vb-card p-3 mb-3">
+  <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+    <select name="status" class="form-select form-select-sm" style="max-width:220px;" onchange="this.form.submit()">
+      <option value="">All RFQ Statuses</option>
+      <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Open</option>
+      <option value="awarded" {% if status_filter == 'awarded' %}selected{% endif %}>Awarded</option>
+      <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+    </select>
+  </form>
+</div>
+
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>RFQ #</th><th>Title</th><th>Deadline</th><th>Invited</th><th>Quotes</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for rfq in rfqs %}
+          <tr>
+            <td class="mono fw-semibold"><a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}">{{ rfq.request_number }}</a></td>
+            <td>{{ rfq.title }}</td>
+            <td>{{ rfq.deadline }}</td>
+            <td class="mono">{{ rfq.invited_vendors.count() }}</td>
+            <td class="mono">{{ rfq.quotations.count() }}</td>
+            <td><span class="vb-badge vb-badge-{{ rfq.status }}">{{ rfq.status|status_label }}</span></td>
+            <td class="text-end">
+              <a href="{{ url_for('comparison.compare_quotations', request_id=rfq.id) }}" class="btn btn-sm btn-outline-primary">Compare</a>
+              <a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}" class="btn btn-sm btn-sand">View</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No quotation requests yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

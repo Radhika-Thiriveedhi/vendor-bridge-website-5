@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VendorBridge — Business Procurement & Supplier Workspace{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/vendors.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/quotations.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/purchase_orders.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% if current_user.is_authenticated and not public_layout|default(false) %}
+<div class="vb-app-shell">
+  <aside class="vb-sidebar" id="appSidebar">
+    <div class="vb-sidebar-header">
+      <a href="{{ url_for('dashboard.home') }}" class="vb-sidebar-brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="VendorBridge">
+        <div>
+          <div>VendorBridge</div>
+          <div style="font-size:0.7rem;color:#b8ada0;font-weight:500;">{{ current_user.role_label }}</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="vb-sidebar-section">Workspace</div>
+    <a href="{{ url_for('dashboard.home') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('dashboard.') %}active{% endif %}">
+      <i class="bi bi-grid-1x2"></i> Dashboard
+    </a>
+
+    {% if current_user.role in ('business_owner', 'purchase_manager') %}
+      <div class="vb-sidebar-section">Sourcing & RFQs</div>
+      <a href="{{ url_for('vendors.vendor_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('vendors.') %}active{% endif %}">
+        <i class="bi bi-building-check"></i> Vendors
+      </a>
+      <a href="{{ url_for('products.product_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('products.') %}active{% endif %}">
+        <i class="bi bi-box-seam"></i> Products & Categories
+      </a>
+      <a href="{{ url_for('rfq.request_list') }}" class="vb-nav-link {% if request.endpoint and (request.endpoint.startswith('rfq.') or request.endpoint.startswith('comparison.')) %}active{% endif %}">
+        <i class="bi bi-file-earmark-ruled"></i> Quotation Requests
+      </a>
+      <a href="{{ url_for('quotations.quotation_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('quotations.') %}active{% endif %}">
+        <i class="bi bi-clipboard-data"></i> Received Quotations
+      </a>
+
+      <div class="vb-sidebar-section">Orders & Receiving</div>
+      <a href="{{ url_for('purchase_orders.order_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('purchase_orders.') %}active{% endif %}">
+        <i class="bi bi-receipt"></i> Purchase Orders
+      </a>
+      <a href="{{ url_for('deliveries.delivery_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}">
+        <i class="bi bi-truck"></i> Deliveries & Receiving
+      </a>
+      <a href="{{ url_for('ratings.rating_history') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('ratings.') %}active{% endif %}">
+        <i class="bi bi-star-half"></i> Vendor Ratings
+      </a>
+
+      <div class="vb-sidebar-section">Analytics & Org</div>
+      <a href="{{ url_for('reports.dashboard') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('reports.') %}active{% endif %}">
+        <i class="bi bi-bar-chart-line"></i> Reports & Exports
+      </a>
+      <a href="{{ url_for('business.profile') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('business.') %}active{% endif %}">
+        <i class="bi bi-briefcase"></i> Business Profile
+      </a>
+      {% if current_user.role == 'business_owner' %}
+        <a href="{{ url_for('members.list_members') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('members.') %}active{% endif %}">
+          <i class="bi bi-people"></i> Team Members
+        </a>
+      {% endif %}
+
+    {% elif current_user.role == 'vendor' %}
+      <div class="vb-sidebar-section">Supplier Operations</div>
+      <a href="{{ url_for('quotations.received_requests') }}" class="vb-nav-link {% if request.endpoint == 'quotations.received_requests' or request.endpoint == 'quotations.submit_quotation' %}active{% endif %}">
+        <i class="bi bi-inbox"></i> Invited RFQs
+      </a>
+      <a href="{{ url_for('quotations.quotation_list') }}" class="vb-nav-link {% if request.endpoint in ('quotations.quotation_list', 'quotations.quotation_details') %}active{% endif %}">
+        <i class="bi bi-file-earmark-text"></i> Submitted Quotes
+      </a>
+      <a href="{{ url_for('purchase_orders.order_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('purchase_orders.') %}active{% endif %}">
+        <i class="bi bi-bag-check"></i> Purchase Orders
+      </a>
+      <a href="{{ url_for('deliveries.delivery_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}">
+        <i class="bi bi-truck"></i> Shipments & Dispatch
+      </a>
+      <a href="{{ url_for('products.product_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('products.') %}active{% endif %}">
+        <i class="bi bi-boxes"></i> Supplied Products
+      </a>
+      {% if current_user.vendor_profile %}
+        <a href="{{ url_for('vendors.vendor_performance', vendor_id=current_user.vendor_profile.id) }}" class="vb-nav-link">
+          <i class="bi bi-award"></i> Performance & Ratings
+        </a>
+        <a href="{{ url_for('vendors.edit_vendor', vendor_id=current_user.vendor_profile.id) }}" class="vb-nav-link">
+          <i class="bi bi-shop"></i> Supplier Profile
+        </a>
+      {% endif %}
+
+    {% elif current_user.role == 'admin' %}
+      <div class="vb-sidebar-section">Platform Governance</div>
+      <a href="{{ url_for('admin.businesses') }}" class="vb-nav-link {% if request.endpoint == 'admin.businesses' %}active{% endif %}">
+        <i class="bi bi-buildings"></i> Businesses
+      </a>
+      <a href="{{ url_for('admin.vendors') }}" class="vb-nav-link {% if request.endpoint == 'admin.vendors' %}active{% endif %}">
+        <i class="bi bi-shield-check"></i> Vendor Approvals
+      </a>
+      <a href="{{ url_for('admin.users') }}" class="vb-nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">
+        <i class="bi bi-people"></i> User Accounts
+      </a>
+      <a href="{{ url_for('admin.activity_logs') }}" class="vb-nav-link {% if request.endpoint == 'admin.activity_logs' %}active{% endif %}">
+        <i class="bi bi-journal-text"></i> Activity Logs
+      </a>
+    {% endif %}
+
+    <div class="vb-sidebar-section">Account</div>
+    <a href="{{ url_for('notifications.notification_list') }}" class="vb-nav-link {% if request.endpoint and request.endpoint.startswith('notifications.') %}active{% endif %}">
+      <i class="bi bi-bell"></i> Notifications
+      {% if unread_notifications > 0 %}
+        <span class="badge rounded-pill ms-auto" style="background:var(--vb-ochre);">{{ unread_notifications }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('auth.profile') }}" class="vb-nav-link {% if request.endpoint in ('auth.profile', 'auth.edit_profile') %}active{% endif %}">
+      <i class="bi bi-person-circle"></i> My Profile
+    </a>
+
+    <div class="vb-sidebar-footer">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <img src="{{ url_for('static', filename='images/default-avatar.png') }}" alt="" width="34" height="34" class="rounded-circle">
+        <div class="text-truncate">
+          <div class="fw-semibold text-white small text-truncate">{{ current_user.name }}</div>
+          <div style="font-size:0.74rem;color:#b8ada0;" class="text-truncate">{{ current_user.email }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light w-100">
+        <i class="bi bi-box-arrow-right"></i> Sign Out
+      </a>
+    </div>
+  </aside>
+
+  <div class="vb-main-wrap">
+    <header class="vb-topbar no-print">
+      <div class="d-flex align-items-center gap-3">
+        <button type="button" id="sidebarToggleBtn" class="btn btn-sand btn-sm d-lg-none" aria-label="Toggle Menu">
+          <i class="bi bi-list"></i>
+        </button>
+        <div>
+          <span class="fw-semibold">{{ current_user.role_label }}</span>
+          {% if active_business %}
+            <span class="text-muted mx-2">/</span>
+            <span class="vb-badge vb-badge-draft">{{ active_business.business_name }} ({{ active_business.currency }})</span>
+          {% elif current_user.vendor_profile %}
+            <span class="text-muted mx-2">/</span>
+            <span class="vb-badge vb-badge-{{ current_user.vendor_profile.status }}">{{ current_user.vendor_profile.business_name }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('notifications.notification_list') }}" class="btn btn-sand btn-sm position-relative">
+          <i class="bi bi-bell"></i>
+          <span id="unreadNotifBadge" class="badge rounded-pill ms-1" style="background:var(--vb-primary);display:{{ 'inline-flex' if unread_notifications > 0 else 'none' }};">{{ unread_notifications }}</span>
+        </a>
+        <a href="{{ url_for('auth.profile') }}" class="btn btn-sand btn-sm">
+          <i class="bi bi-person"></i> {{ current_user.name.split()[0] }}
+        </a>
+      </div>
+    </header>
+
+    <main class="vb-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ msg }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% else %}
+<nav class="navbar navbar-expand-lg vb-public-nav sticky-top">
+  <div class="container py-1">
+    <a class="vb-brand-mark" href="{{ url_for('auth.index') }}">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="VendorBridge">
+      <span>VendorBridge</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="publicNav">
+      <ul class="navbar-nav me-auto ms-lg-4 gap-lg-2">
+        <li class="nav-item"><a class="nav-link fw-medium" href="{{ url_for('auth.index') }}">Platform</a></li>
+        <li class="nav-item"><a class="nav-link fw-medium" href="{{ url_for('auth.about') }}">Procurement Workflow</a></li>
+      </ul>
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('dashboard.home') }}" class="btn btn-primary btn-sm">Open Workspace</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sand btn-sm">Sign In</a>
+          <a href="{{ url_for('auth.vendor_register') }}" class="btn btn-outline-primary btn-sm">Supplier Signup</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register Business</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="container mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+  {% block public_content %}{% endblock %}
+</main>
+
+<footer class="vb-footer">
+  <div class="container">
+    <div class="row gy-3 align-items-center">
+      <div class="col-md-6">
+        <div class="fw-bold text-white mb-1">VendorBridge</div>
+        <div class="small" style="color:#b8ada0;">Structured B2B quotation comparison, purchase orders, receiving & supplier scorecards.</div>
+      </div>
+      <div class="col-md-6 text-md-end small">
+        <a href="{{ url_for('auth.about') }}" class="me-3">Workflow Guide</a>
+        <a href="{{ url_for('auth.register') }}" class="me-3">Buyer Registration</a>
+        <a href="{{ url_for('auth.vendor_register') }}">Vendor Portal</a>
+        <div class="mt-1" style="color:#9c9488;">&copy; {{ current_year }} VendorBridge Procurement Systems</div>
+      </div>
+    </div>
+  </div>
+</footer>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

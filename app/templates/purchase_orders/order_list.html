@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Purchase Orders — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Purchase Orders</h2>
+    <p class="text-muted small mb-0">Track commercial approvals, vendor dispatch, partial receiving, and printable POs.</p>
+  </div>
+  {% if current_user.role in ('business_owner', 'purchase_manager') %}
+    <a href="{{ url_for('purchase_orders.create_order') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Create Purchase Order</a>
+  {% endif %}
+</div>
+
+<div class="vb-card p-3 mb-3">
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <select name="status" class="form-select form-select-sm" style="max-width:230px;" onchange="this.form.submit()">
+      <option value="">All Order Statuses</option>
+      {% for st in ['draft', 'pending_approval', 'approved', 'sent', 'partially_received', 'received', 'closed', 'rejected', 'cancelled'] %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st|status_label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>PO #</th><th>Title</th><th>Vendor</th><th>Order Date</th><th>Fulfillment</th><th class="text-end">Total</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for po in orders %}
+          <tr>
+            <td class="mono fw-semibold"><a href="{{ url_for('purchase_orders.order_details', order_id=po.id) }}">{{ po.order_number }}</a></td>
+            <td>{{ po.title|truncate_text(32) }}</td>
+            <td>{{ po.vendor.business_name }}</td>
+            <td>{{ po.order_date }}</td>
+            <td class="mono small">{{ po.fulfillment_percentage }}%</td>
+            <td class="text-end mono fw-semibold">{{ po.total_amount|currency(po.currency) }}</td>
+            <td><span class="vb-badge vb-badge-{{ po.status }}">{{ po.status|status_label }}</span></td>
+            <td class="text-end">
+              <a href="{{ url_for('purchase_orders.order_details', order_id=po.id) }}" class="btn btn-sm btn-sand">Open</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No purchase orders found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ quotation.quotation_number }} — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="mono fw-bold">{{ quotation.quotation_number }}</span>
+      <span class="vb-badge vb-badge-{{ quotation.status }}">{{ quotation.status|status_label }}</span>
+    </div>
+    <h2 class="fw-bold mb-0">{{ quotation.vendor.business_name }} — Response to {{ quotation.request.request_number }}</h2>
+    <p class="text-muted small mb-0">Delivery: {{ quotation.delivery_days }} days &bull; Valid Until: {{ quotation.valid_until or 'Open' }} &bull; Terms: {{ quotation.payment_terms }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.role in ('business_owner', 'purchase_manager') %}
+      <a href="{{ url_for('comparison.compare_quotations', request_id=quotation.request_id) }}" class="btn btn-sand btn-sm">Compare All Bids</a>
+      {% if quotation.status == 'selected' %}
+        <form method="POST" action="{{ url_for('quotations.convert_to_po', quotation_id=quotation.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-primary btn-sm">Convert to Purchase Order</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="vb-card">
+      <div class="vb-card-header"><span class="fw-bold">Quoted Line Items</span></div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Item</th><th>Qty</th><th class="text-end">Unit Price</th><th class="text-end">Line Total</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for line in quotation.lines %}
+              <tr>
+                <td class="fw-semibold">{{ line.item_name }}</td>
+                <td class="mono">{{ line.quantity }}</td>
+                <td class="text-end mono">{{ line.unit_price|currency(quotation.request.currency) }}</td>
+                <td class="text-end mono fw-semibold">{{ line.line_total|currency(quotation.request.currency) }}</td>
+                <td class="small text-muted">{{ line.remarks or '-' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="vb-po-summary-box">
+      <h5 class="fw-bold mb-3">Commercial Totals</h5>
+      <div class="d-flex justify-content-between small mb-2"><span>Subtotal</span><span class="mono">{{ quotation.subtotal|currency(quotation.request.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Discount</span><span class="mono">-{{ quotation.discount_amount|currency(quotation.request.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Tax ({{ quotation.tax_rate }}%)</span><span class="mono">{{ quotation.tax_amount|currency(quotation.request.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Shipping</span><span class="mono">{{ quotation.shipping_cost|currency(quotation.request.currency) }}</span></div>
+      <hr>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-bold">Total Amount</span>
+        <span class="vb-po-grand-total">{{ quotation.total_amount|currency(quotation.request.currency) }}</span>
+      </div>
+      {% if quotation.notes %}<p class="small text-muted mb-2"><strong>Notes:</strong> {{ quotation.notes }}</p>{% endif %}
+      {% if quotation.decision_notes %}<p class="small text-muted mb-0"><strong>Buyer Decision:</strong> {{ quotation.decision_notes }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

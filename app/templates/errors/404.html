@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% set public_layout = not current_user.is_authenticated %}
+{% block title %}Page Not Found (404) — VendorBridge{% endblock %}
+{% block content %}
+<div class="vb-card p-5 text-center my-4">
+  <div class="display-6 fw-bold mono mb-2">404</div>
+  <h3 class="fw-bold">Record Not Found</h3>
+  <p class="text-muted">The requested procurement record or page could not be located.</p>
+  <a href="{{ url_for('dashboard.home') if current_user.is_authenticated else url_for('auth.index') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}
+{% block public_content %}{{ self.content() }}{% endblock %}

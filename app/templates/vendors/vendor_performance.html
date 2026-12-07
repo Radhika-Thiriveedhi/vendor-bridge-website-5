@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ vendor.business_name }} Scorecard — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Vendor Performance Scorecard — {{ vendor.business_name }}</h2>
+    <p class="text-muted small mb-0">Quality, delivery timeliness, communication, and fulfillment accuracy.</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.role in ('business_owner', 'purchase_manager') %}
+      <a href="{{ url_for('ratings.add_rating', vendor_id=vendor.id) }}" class="btn btn-primary btn-sm"><i class="bi bi-star"></i> Rate Vendor</a>
+    {% endif %}
+    <a href="{{ url_for('vendors.vendor_details', vendor_id=vendor.id) }}" class="btn btn-sand btn-sm">Vendor Profile</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card">
+      <div class="vb-kpi-label">Overall Score</div>
+      <div class="vb-kpi-value">{{ "%.2f"|format(metrics.avg_overall) }} / 5</div>
+      <div class="vb-kpi-sub">{{ metrics.rating_count }} evaluation(s)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card sage">
+      <div class="vb-kpi-label">On-Time Delivery</div>
+      <div class="vb-kpi-value">{{ "%.1f"|format(metrics.on_time_rate) }}%</div>
+      <div class="vb-kpi-sub">{{ metrics.delivery_count }} tracked shipment(s)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card ochre">
+      <div class="vb-kpi-label">Quantity Fulfillment</div>
+      <div class="vb-kpi-value">{{ "%.1f"|format(metrics.fulfillment_rate) }}%</div>
+      <div class="vb-kpi-sub">{{ metrics.issue_count }} discrepancy report(s)</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card espresso">
+      <div class="vb-kpi-label">Completed Order Volume</div>
+      <div class="vb-kpi-value">{{ metrics.total_spend|currency }}</div>
+      <div class="vb-kpi-sub">{{ metrics.order_count }} active/completed POs</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="vb-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Dimension Breakdown</h5>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small fw-semibold mb-1"><span>Product Quality</span><span class="mono">{{ metrics.avg_quality }} / 5</span></div>
+        <div class="vb-score-meter"><div class="vb-score-meter-fill" style="width:{{ (metrics.avg_quality / 5.0 * 100)|round }}%;"></div></div>
+      </div>
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small fw-semibold mb-1"><span>Delivery Timeliness</span><span class="mono">{{ metrics.avg_delivery }} / 5</span></div>
+        <div class="vb-score-meter"><div class="vb-score-meter-fill" style="width:{{ (metrics.avg_delivery / 5.0 * 100)|round }}%;background:var(--vb-ochre);"></div></div>
+      </div>
+      <div>
+        <div class="d-flex justify-content-between small fw-semibold mb-1"><span>Communication</span><span class="mono">{{ metrics.avg_communication }} / 5</span></div>
+        <div class="vb-score-meter"><div class="vb-score-meter-fill" style="width:{{ (metrics.avg_communication / 5.0 * 100)|round }}%;background:var(--vb-primary);"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="vb-card h-100">
+      <div class="vb-card-header"><span class="fw-bold">Evaluation History</span></div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Date</th><th>Quality</th><th>Delivery</th><th>Comm.</th><th>Overall</th><th>Feedback</th></tr></thead>
+          <tbody>
+            {% for r in metrics.ratings %}
+              <tr>
+                <td class="small">{{ r.created_at.strftime('%Y-%m-%d') }}</td>
+                <td class="mono">{{ r.quality_rating }}</td>
+                <td class="mono">{{ r.delivery_rating }}</td>
+                <td class="mono">{{ r.communication_rating }}</td>
+                <td class="mono fw-bold">{{ "%.1f"|format(r.rating) }}</td>
+                <td class="small">{{ r.feedback or '-' }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No ratings recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

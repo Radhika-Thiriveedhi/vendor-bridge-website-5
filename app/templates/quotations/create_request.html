@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Create RFQ — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Create Quotation Request (RFQ)</h2>
+  <p class="text-muted small">Specify required items, target prices, submission deadline, and invite suppliers.</p>
+</div>
+
+<form method="POST">
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="vb-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">RFQ Details</h5>
+        <div class="row g-3">
+          <div class="col-12">{{ form.title.label(class="form-label fw-semibold small") }}{{ form.title(class="form-control", placeholder="Q4 Corrugated Packaging & Tape Restock") }}</div>
+          <div class="col-md-4">{{ form.deadline.label(class="form-label fw-semibold small") }}{{ form.deadline(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.required_by_date.label(class="form-label fw-semibold small") }}{{ form.required_by_date(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.payment_terms.label(class="form-label fw-semibold small") }}{{ form.payment_terms(class="form-control") }}</div>
+          <div class="col-12">{{ form.delivery_address.label(class="form-label fw-semibold small") }}{{ form.delivery_address(class="form-control", rows=2) }}</div>
+          <div class="col-12">{{ form.description.label(class="form-label fw-semibold small") }}{{ form.description(class="form-control", rows=2) }}</div>
+        </div>
+      </div>
+
+      <div class="vb-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Requested Line Items</h5>
+          <button type="button" id="addRfqItemBtn" class="btn btn-sand btn-sm"><i class="bi bi-plus"></i> Add Row</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table vb-table">
+            <thead><tr><th>Catalog Product</th><th>Item Name *</th><th>Qty *</th><th>UOM</th><th>Target Price</th><th></th></tr></thead>
+            <tbody id="rfqItemsBody">
+              <tr>
+                <td>
+                  <select name="item_product_id[]" class="form-select form-select-sm rfq-product-select">
+                    <option value="">-- Custom Item --</option>
+                    {% for p in products %}
+                      <option value="{{ p.id }}" data-name="{{ p.name }}" data-uom="{{ p.unit_of_measure }}" data-price="{{ p.reference_price }}">{{ p.sku }} — {{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="item_name[]" class="form-control form-control-sm rfq-item-name" required placeholder="Item description"></td>
+                <td style="max-width:95px;"><input type="number" step="0.01" min="0.01" name="item_quantity[]" class="form-control form-control-sm" value="10" required></td>
+                <td style="max-width:90px;"><input type="text" name="item_uom[]" class="form-control form-control-sm rfq-item-uom" value="pcs"></td>
+                <td style="max-width:110px;"><input type="number" step="0.01" min="0" name="item_target_price[]" class="form-control form-control-sm rfq-item-target" placeholder="0.00"></td>
+                <td><button type="button" class="btn btn-sm btn-sand remove-row-btn">&times;</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <template id="rfqItemTemplate">
+          <tr>
+            <td>
+              <select name="item_product_id[]" class="form-select form-select-sm rfq-product-select">
+                <option value="">-- Custom Item --</option>
+                {% for p in products %}
+                  <option value="{{ p.id }}" data-name="{{ p.name }}" data-uom="{{ p.unit_of_measure }}" data-price="{{ p.reference_price }}">{{ p.sku }} — {{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input type="text" name="item_name[]" class="form-control form-control-sm rfq-item-name" required placeholder="Item description"></td>
+            <td style="max-width:95px;"><input type="number" step="0.01" min="0.01" name="item_quantity[]" class="form-control form-control-sm" value="1" required></td>
+            <td style="max-width:90px;"><input type="text" name="item_uom[]" class="form-control form-control-sm rfq-item-uom" value="pcs"></td>
+            <td style="max-width:110px;"><input type="number" step="0.01" min="0" name="item_target_price[]" class="form-control form-control-sm rfq-item-target" placeholder="0.00"></td>
+            <td><button type="button" class="btn btn-sm btn-sand remove-row-btn">&times;</button></td>
+          </tr>
+        </template>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="vb-card p-4">
+        <h5 class="fw-bold mb-2">Invite Suppliers *</h5>
+        <p class="small text-muted">Only selected suppliers will receive and access this RFQ.</p>
+        <div class="d-flex flex-column gap-2 mb-4" style="max-height:360px;overflow-y:auto;">
+          {% for v in vendors %}
+            <label class="border rounded p-2 d-flex align-items-start gap-2 small">
+              <input type="checkbox" name="vendor_ids" value="{{ v.id }}" class="form-check-input mt-1">
+              <div>
+                <div class="fw-semibold">{{ v.business_name }}</div>
+                <div class="text-muted">{{ v.category_focus or v.email }} &bull; {{ v.lead_time_days }}d lead</div>
+              </div>
+            </label>
+          {% else %}
+            <div class="text-muted small">No active vendors available. <a href="{{ url_for('vendors.add_vendor') }}">Add a vendor first</a>.</div>
+          {% endfor %}
+        </div>
+        {{ form.submit(class="btn btn-primary w-100") }}
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/quotation.js') }}"></script>{% endblock %}

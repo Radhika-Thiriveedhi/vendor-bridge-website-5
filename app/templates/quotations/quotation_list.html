@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Quotations — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Quotations Ledger</h2>
+  <p class="text-muted small">All submitted vendor price quotations within your authorized workspace.</p>
+</div>
+
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Quote #</th><th>RFQ #</th><th>Vendor</th><th>Delivery</th><th>Valid Until</th><th class="text-end">Total</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for q in quotations %}
+          <tr>
+            <td class="mono fw-semibold"><a href="{{ url_for('quotations.quotation_details', quotation_id=q.id) }}">{{ q.quotation_number }}</a></td>
+            <td class="mono"><a href="{{ url_for('rfq.request_details', request_id=q.request_id) }}">{{ q.request.request_number }}</a></td>
+            <td>{{ q.vendor.business_name }}</td>
+            <td>{{ q.delivery_days }} days</td>
+            <td>{{ q.valid_until or '-' }}</td>
+            <td class="text-end mono fw-semibold">{{ q.total_amount|currency(q.request.currency) }}</td>
+            <td><span class="vb-badge vb-badge-{{ q.status }}">{{ q.status|status_label }}</span></td>
+            <td class="text-end">
+              <a href="{{ url_for('quotations.quotation_details', quotation_id=q.id) }}" class="btn btn-sm btn-sand">Inspect</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No quotations found yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ vendor.business_name }} Products — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Supplied Products — {{ vendor.business_name }}</h2>
+    <p class="text-muted small mb-0">Associate catalog items with supplier SKUs, unit rates, and lead times.</p>
+  </div>
+  <a href="{{ url_for('vendors.vendor_details', vendor_id=vendor.id) }}" class="btn btn-sand btn-sm">Back to Vendor</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Assign Product</h5>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Catalog Product</label>
+          <select name="product_id" class="form-select" required>
+            {% for p in available_products %}
+              <option value="{{ p.id }}">{{ p.sku }} — {{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Vendor SKU</label>
+          <input type="text" name="vendor_sku" class="form-control" placeholder="Optional supplier SKU">
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Unit Price</label>
+            <input type="number" step="0.01" min="0" name="unit_price" class="form-control" value="0.00">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Lead Days</label>
+            <input type="number" min="1" name="lead_time_days" class="form-control" value="{{ vendor.lead_time_days }}">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Save Association</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="vb-card">
+      <div class="vb-card-header"><span class="fw-bold">Supplied Items ({{ linked_products|length }})</span></div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>SKU</th><th>Product</th><th>Vendor SKU</th><th class="text-end">Unit Price</th><th>Lead Time</th></tr></thead>
+          <tbody>
+            {% for vp in linked_products %}
+              <tr>
+                <td class="mono">{{ vp.product.sku }}</td>
+                <td class="fw-semibold"><a href="{{ url_for('products.product_details', product_id=vp.product_id) }}">{{ vp.product.name }}</a></td>
+                <td class="mono">{{ vp.vendor_sku or '-' }}</td>
+                <td class="text-end mono">{{ vp.unit_price|currency }}</td>
+                <td>{{ vp.lead_time_days }} days</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No products associated yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

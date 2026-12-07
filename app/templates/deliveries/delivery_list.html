@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Deliveries & Goods Receiving — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Deliveries &amp; Goods Receiving</h2>
+  <p class="text-muted small">Track vendor dispatch details, expected delivery dates, partial receipts, and discrepancies.</p>
+</div>
+
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Delivery #</th><th>PO #</th><th>Vendor</th><th>Expected</th><th>Delivered</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for d in deliveries %}
+          <tr>
+            <td class="mono fw-semibold"><a href="{{ url_for('deliveries.delivery_details', delivery_id=d.id) }}">{{ d.delivery_number }}</a></td>
+            <td class="mono"><a href="{{ url_for('purchase_orders.order_details', order_id=d.order_id) }}">{{ d.order.order_number }}</a></td>
+            <td>{{ d.vendor.business_name }}</td>
+            <td>{{ d.expected_delivery_date or '-' }}</td>
+            <td>{{ d.delivery_date or '-' }}</td>
+            <td>
+              <span class="vb-badge vb-badge-{{ d.status }}">{{ d.status|status_label }}</span>
+              {% if d.has_discrepancies %}<span class="vb-badge vb-badge-issue_reported ms-1">Discrepancy</span>{% endif %}
+            </td>
+            <td class="text-end">
+              {% if current_user.role in ('business_owner', 'purchase_manager') %}
+                <a href="{{ url_for('deliveries.receive_items', delivery_id=d.id) }}" class="btn btn-sm btn-sage">Receive</a>
+              {% else %}
+                <a href="{{ url_for('deliveries.update_delivery', delivery_id=d.id) }}" class="btn btn-sm btn-primary">Update Status</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No delivery shipments recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Admin: Activity Logs — VendorBridge{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">Platform Activity &amp; Audit Logs</h2>
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Timestamp</th><th>Action</th><th>Entity</th><th>User</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="small text-muted mono">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td class="mono small fw-semibold">{{ log.action }}</td>
+            <td class="small">{{ log.entity_type or '-' }} #{{ log.entity_id or '-' }}</td>
+            <td class="small">{{ log.user.email if log.user else 'System' }}</td>
+            <td class="small">{{ log.details or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No audit entries recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Receive Goods — {{ delivery.delivery_number }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <span class="mono small text-muted">{{ delivery.delivery_number }} &bull; PO {{ delivery.order.order_number }}</span>
+  <h2 class="fw-bold mb-0">Warehouse Goods Receiving &amp; Inspection</h2>
+  <p class="text-muted small">Verify received quantities, log damaged or missing units, or close a completed Purchase Order.</p>
+</div>
+
+<form method="POST" id="goodsReceiptForm">
+  {{ form.hidden_tag() }}
+  <div class="vb-card mb-4">
+    <div class="vb-card-header"><span class="fw-bold">Line-Item Inspection</span></div>
+    <div class="table-responsive">
+      <table class="table vb-table">
+        <thead><tr><th>Item</th><th>Dispatched</th><th>Received Qty *</th><th>Damaged Qty</th><th>Missing Qty</th><th>Remarks</th><th>Preview</th></tr></thead>
+        <tbody>
+          {% for item in delivery.items %}
+            <tr class="receipt-line-row" data-dispatched="{{ item.dispatched_quantity }}">
+              <td class="fw-semibold">{{ item.item_name }}</td>
+              <td class="mono">{{ item.dispatched_quantity }}</td>
+              <td style="max-width:110px;"><input type="number" step="0.01" min="0" name="received_{{ item.id }}" value="{{ item.received_quantity if item.received_quantity > 0 else item.dispatched_quantity }}" class="form-control form-control-sm recv-qty" required></td>
+              <td style="max-width:100px;"><input type="number" step="0.01" min="0" name="damaged_{{ item.id }}" value="{{ item.damaged_quantity }}" class="form-control form-control-sm dmg-qty"></td>
+              <td style="max-width:100px;"><input type="number" step="0.01" min="0" name="missing_{{ item.id }}" value="{{ item.missing_quantity }}" class="form-control form-control-sm miss-qty"></td>
+              <td><input type="text" name="remarks_{{ item.id }}" value="{{ item.remarks or '' }}" class="form-control form-control-sm" placeholder="Inspection notes"></td>
+              <td><span class="vb-badge vb-badge-received condition-preview">Full &amp; Good</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="vb-card p-4" style="max-width:720px;">
+    <div class="row g-3">
+      <div class="col-md-5">{{ form.delivery_date.label(class="form-label fw-semibold small") }}{{ form.delivery_date(class="form-control") }}</div>
+      <div class="col-12">{{ form.receiving_notes.label(class="form-label fw-semibold small") }}{{ form.receiving_notes(class="form-control", rows=2) }}</div>
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.close_order(class="form-check-input") }}
+          {{ form.close_order.label(class="form-check-label small fw-semibold") }}
+        </div>
+      </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      {{ form.submit(class="btn btn-sage") }}
+      <a href="{{ url_for('deliveries.delivery_details', delivery_id=delivery.id) }}" class="btn btn-sand">Cancel</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/delivery.js') }}"></script>{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Admin: Businesses — VendorBridge{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">Registered Businesses</h2>
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Business Name</th><th>Owner</th><th>City</th><th>Currency</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for b in businesses %}
+          <tr>
+            <td class="fw-semibold">{{ b.business_name }}</td>
+            <td>{{ b.owner.name if b.owner else '-' }}<div class="small text-muted">{{ b.email }}</div></td>
+            <td>{{ b.city or '-' }}</td>
+            <td class="mono">{{ b.currency }}</td>
+            <td><span class="vb-badge vb-badge-{{ b.status }}">{{ b.status|status_label }}</span></td>
+            <td class="text-end">
+              <form method="POST" action="{{ url_for('admin.update_business_status', business_id=b.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="{{ 'suspended' if b.status == 'active' else 'active' }}">
+                <button type="submit" class="btn btn-sm btn-sand">{{ 'Suspend' if b.status == 'active' else 'Activate' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

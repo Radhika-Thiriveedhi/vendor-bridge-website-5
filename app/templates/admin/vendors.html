@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Admin: Vendors — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="fw-bold mb-0">Vendor Accounts &amp; Approvals</h2>
+  <form method="GET" class="d-flex gap-2">
+    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Statuses</option>
+      <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+    </select>
+  </form>
+</div>
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Supplier</th><th>Category Focus</th><th>Verified</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for v in vendors %}
+          <tr>
+            <td><div class="fw-semibold">{{ v.business_name }}</div><div class="small text-muted">{{ v.email }}</div></td>
+            <td>{{ v.category_focus or '-' }}</td>
+            <td>{{ 'Verified' if v.is_verified else 'Unverified' }}</td>
+            <td><span class="vb-badge vb-badge-{{ v.status }}">{{ v.status|status_label }}</span></td>
+            <td class="text-end d-flex justify-content-end gap-2">
+              {% if not v.is_verified or v.status == 'pending' %}
+                <form method="POST" action="{{ url_for('admin.approve_vendor', vendor_id=v.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-sage">Approve &amp; Verify</button>
+                </form>
+              {% endif %}
+              <form method="POST" action="{{ url_for('admin.toggle_vendor', vendor_id=v.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-sand">{{ 'Suspend' if v.status == 'active' else 'Activate' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

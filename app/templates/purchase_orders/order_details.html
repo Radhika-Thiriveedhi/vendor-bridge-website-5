@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_number }} — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="mono fw-bold">{{ order.order_number }}</span>
+      <span class="vb-badge vb-badge-{{ order.status }}">{{ order.status|status_label }}</span>
+    </div>
+    <h2 class="fw-bold mb-0">{{ order.title }}</h2>
+    <p class="text-muted small mb-0">Vendor: <strong>{{ order.vendor.business_name }}</strong> &bull; Order Date: {{ order.order_date }} &bull; Expected: {{ order.expected_delivery_date or 'TBD' }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('purchase_orders.order_print', order_id=order.id) }}" class="btn btn-sand btn-sm"><i class="bi bi-printer"></i> Print View</a>
+    <a href="{{ url_for('purchase_orders.order_pdf', order_id=order.id) }}" class="btn btn-dark btn-sm"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+    {% if current_user.role in ('business_owner', 'purchase_manager') and order.status in ('draft', 'pending_approval', 'rejected') %}
+      <a href="{{ url_for('purchase_orders.edit_order', order_id=order.id) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+    {% endif %}
+    {% if order.status in ('approved', 'sent', 'partially_received') %}
+      <a href="{{ url_for('deliveries.dispatch_order', order_id=order.id) }}" class="btn btn-sage btn-sm"><i class="bi bi-truck"></i> Record Dispatch</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="vb-card mb-4">
+      <div class="vb-card-header">
+        <span class="fw-bold">Ordered Items ({{ order.items|length }})</span>
+        <span class="small mono">Fulfilled: {{ order.fulfillment_percentage }}%</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Item</th><th>SKU</th><th>Ordered</th><th>Received</th><th class="text-end">Unit Price</th><th class="text-end">Line Total</th></tr></thead>
+          <tbody>
+            {% for item in order.items %}
+              <tr>
+                <td class="fw-semibold">{{ item.item_name }}</td>
+                <td class="mono small">{{ item.sku or '-' }}</td>
+                <td class="mono">{{ item.quantity }} {{ item.unit_of_measure }}</td>
+                <td class="mono">{{ item.received_quantity }}</td>
+                <td class="text-end mono">{{ item.unit_price|currency(order.currency) }}</td>
+                <td class="text-end mono fw-semibold">{{ item.line_total|currency(order.currency) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="vb-card">
+      <div class="vb-card-header"><span class="fw-bold">Linked Deliveries ({{ deliveries|length }})</span></div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Delivery #</th><th>Carrier &amp; Tracking</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for d in deliveries %}
+              <tr>
+                <td class="mono fw-semibold"><a href="{{ url_for('deliveries.delivery_details', delivery_id=d.id) }}">{{ d.delivery_number }}</a></td>
+                <td class="small">{{ d.carrier_name or 'Standard' }} {{ d.tracking_number or '' }}</td>
+                <td><span class="vb-badge vb-badge-{{ d.status }}">{{ d.status|status_label }}</span></td>
+                <td class="text-end">
+                  {% if current_user.role in ('business_owner', 'purchase_manager') %}
+                    <a href="{{ url_for('deliveries.receive_items', delivery_id=d.id) }}" class="btn btn-sm btn-sage">Receive Goods</a>
+                  {% else %}
+                    <a href="{{ url_for('deliveries.delivery_details', delivery_id=d.id) }}" class="btn btn-sm btn-sand">Inspect</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No deliveries dispatched for this PO yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="vb-po-summary-box mb-4">
+      <h5 class="fw-bold mb-3">Financial Summary</h5>
+      <div class="d-flex justify-content-between small mb-2"><span>Subtotal</span><span class="mono">{{ order.subtotal|currency(order.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Discount</span><span class="mono">-{{ order.discount_amount|currency(order.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Tax ({{ order.tax_rate }}%)</span><span class="mono">{{ order.tax_amount|currency(order.currency) }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Shipping</span><span class="mono">{{ order.shipping_cost|currency(order.currency) }}</span></div>
+      <hr>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-bold">Grand Total</span>
+        <span class="vb-po-grand-total">{{ order.total_amount|currency(order.currency) }}</span>
+      </div>
+      <div class="small text-muted">
+        <div><strong>Payment Terms:</strong> {{ order.payment_terms }}</div>
+        <div><strong>Shipping Address:</strong> {{ order.shipping_address or '-' }}</div>
+        {% if order.notes %}<div class="mt-2"><strong>Notes:</strong> {{ order.notes }}</div>{% endif %}
+        {% if order.approval_notes %}<div class="mt-2"><strong>Approval Notes:</strong> {{ order.approval_notes }}</div>{% endif %}
+      </div>
+    </div>
+
+    {% if current_user.role in ('business_owner', 'purchase_manager', 'admin') %}
+      <div class="vb-card p-4">
+        <h6 class="fw-bold mb-3">Workflow Actions</h6>
+        {% if can_approve and order.status in ('draft', 'pending_approval') %}
+          <form method="POST" action="{{ url_for('purchase_orders.approve_order', order_id=order.id) }}" class="mb-2">
+            {{ decision_form.hidden_tag() }}
+            <textarea name="approval_notes" rows="2" class="form-control form-control-sm mb-2" placeholder="Optional approval note..."></textarea>
+            <button type="submit" class="btn btn-sage w-100 btn-sm">Approve Purchase Order</button>
+          </form>
+          <form method="POST" action="{{ url_for('purchase_orders.reject_order', order_id=order.id) }}" class="mb-2">
+            {{ decision_form.hidden_tag() }}
+            <input type="hidden" name="approval_notes" value="Commercial terms require revision.">
+            <button type="submit" class="btn btn-outline-danger w-100 btn-sm">Reject Order</button>
+          </form>
+        {% endif %}
+        {% if order.status == 'approved' %}
+          <form method="POST" action="{{ url_for('purchase_orders.send_order', order_id=order.id) }}" class="mb-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary w-100 btn-sm">Send PO to Vendor</button>
+          </form>
+        {% endif %}
+        {% if order.status in ('draft', 'pending_approval', 'approved', 'rejected') %}
+          <form method="POST" action="{{ url_for('purchase_orders.cancel_order', order_id=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sand w-100 btn-sm" data-confirm="Cancel this purchase order?">Cancel Order</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

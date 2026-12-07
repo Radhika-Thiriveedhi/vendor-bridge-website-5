@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Business Owner Dashboard — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">{{ business.business_name }} — Executive Procurement</h2>
+    <p class="text-muted small mb-0">Committed spend, pending PO approvals, active RFQs, and supplier delivery oversight.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('rfq.create_request') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle"></i> New RFQ</a>
+    <a href="{{ url_for('purchase_orders.create_order') }}" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> Create PO</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card">
+      <div class="vb-kpi-label">Total Committed Spend</div>
+      <div class="vb-kpi-value">{{ reports.total_spend|currency(business.currency) }}</div>
+      <div class="vb-kpi-sub">{{ reports.committed_order_count }} approved/issued POs</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card ochre">
+      <div class="vb-kpi-label">Pending Approvals &amp; Open POs</div>
+      <div class="vb-kpi-value">{{ pending_approvals|length }}</div>
+      <div class="vb-kpi-sub">{{ reports.pending_order_count }} orders in flight</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card sage">
+      <div class="vb-kpi-label">RFQ Bid Savings</div>
+      <div class="vb-kpi-value">{{ reports.total_rfq_savings|currency(business.currency) }}</div>
+      <div class="vb-kpi-sub">Across {{ reports.rfq_count }} quotation requests</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card espresso">
+      <div class="vb-kpi-label">Avg Vendor Rating</div>
+      <div class="vb-kpi-value">{{ "%.1f"|format(reports.avg_vendor_score) }} / 5</div>
+      <div class="vb-kpi-sub">{{ reports.on_time_deliveries }} on-time deliveries logged</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="vb-card h-100">
+      <div class="vb-card-header">
+        <span class="fw-bold">Monthly Procurement Spending</span>
+        <a href="{{ url_for('reports.spending_report') }}" class="small">Full Report</a>
+      </div>
+      <div class="vb-card-body">
+        <div class="vb-chart-box"><canvas id="dashboardSpendChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="vb-card h-100">
+      <div class="vb-card-header">
+        <span class="fw-bold">Spend by Supplier</span>
+        <a href="{{ url_for('reports.vendor_report') }}" class="small">Breakdown</a>
+      </div>
+      <div class="vb-card-body">
+        <div class="vb-chart-box"><canvas id="dashboardVendorChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">POs Awaiting Owner Approval</span>
+        <a href="{{ url_for('purchase_orders.order_list') }}" class="small">All Orders</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>PO #</th><th>Vendor</th><th class="text-end">Total</th><th></th></tr></thead>
+          <tbody>
+            {% for po in pending_approvals %}
+              <tr>
+                <td class="mono fw-semibold">{{ po.order_number }}</td>
+                <td>{{ po.vendor.business_name }}</td>
+                <td class="text-end mono">{{ po.total_amount|currency(po.currency) }}</td>
+                <td class="text-end"><a href="{{ url_for('purchase_orders.order_details', order_id=po.id) }}" class="btn btn-sm btn-primary">Review</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No purchase orders waiting for approval.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">Active Quotation Requests</span>
+        <a href="{{ url_for('rfq.request_list') }}" class="small">All RFQs</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>RFQ #</th><th>Title</th><th>Deadline</th><th>Quotes</th></tr></thead>
+          <tbody>
+            {% for rfq in open_rfqs %}
+              <tr>
+                <td class="mono fw-semibold"><a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}">{{ rfq.request_number }}</a></td>
+                <td>{{ rfq.title|truncate_text(34) }}</td>
+                <td>{{ rfq.deadline }}</td>
+                <td>
+                  <a href="{{ url_for('comparison.compare_quotations', request_id=rfq.id) }}" class="btn btn-sm btn-sand">
+                    Compare ({{ rfq.quotations.count() }})
+                  </a>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No open RFQs at the moment.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>{% endblock %}

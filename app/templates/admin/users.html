@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admin: Users — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="fw-bold mb-0">Platform Users</h2>
+  <form method="GET" class="d-flex gap-2">
+    <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Roles</option>
+      <option value="business_owner" {% if role_filter == 'business_owner' %}selected{% endif %}>Business Owner</option>
+      <option value="purchase_manager" {% if role_filter == 'purchase_manager' %}selected{% endif %}>Purchase Manager</option>
+      <option value="vendor" {% if role_filter == 'vendor' %}selected{% endif %}>Vendor</option>
+      <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
+    </select>
+  </form>
+</div>
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="fw-semibold">{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.role_label }}</td>
+            <td><span class="vb-badge vb-badge-{{ 'active' if u.is_active else 'inactive' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+            <td class="text-end">
+              {% if u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-sand">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

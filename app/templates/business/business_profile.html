@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Business Profile — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">{{ business.business_name }}</h2>
+    <p class="text-muted small mb-0">{{ business.industry or 'Organization Profile' }} &bull; Currency: {{ business.currency }}</p>
+  </div>
+  {% if current_user.role == 'business_owner' %}
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('members.list_members') }}" class="btn btn-sand btn-sm"><i class="bi bi-people"></i> Team Members</a>
+      <a href="{{ url_for('business.edit') }}" class="btn btn-primary btn-sm"><i class="bi bi-pencil"></i> Edit Business</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Company &amp; Tax Details</h5>
+      <dl class="row mb-0 small">
+        <dt class="col-sm-4 text-muted">Legal Name</dt><dd class="col-sm-8">{{ business.legal_name or business.business_name }}</dd>
+        <dt class="col-sm-4 text-muted">Registration No.</dt><dd class="col-sm-8 mono">{{ business.registration_number or '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Tax ID / GSTIN</dt><dd class="col-sm-8 mono">{{ business.tax_id or '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Procurement Email</dt><dd class="col-sm-8">{{ business.email }}</dd>
+        <dt class="col-sm-4 text-muted">Phone</dt><dd class="col-sm-8">{{ business.phone or '-' }}</dd>
+        <dt class="col-sm-4 text-muted">Address</dt><dd class="col-sm-8">{{ business.address or '-' }} ({{ business.city or '' }}, {{ business.country or '' }})</dd>
+        <dt class="col-sm-4 text-muted">Status</dt><dd class="col-sm-8"><span class="vb-badge vb-badge-{{ business.status }}">{{ business.status|status_label }}</span></dd>
+        {% if business.document_path %}
+          <dt class="col-sm-4 text-muted">Compliance Doc</dt>
+          <dd class="col-sm-8"><a href="{{ url_for('auth.serve_upload', filename=business.document_path) }}" target="_blank">Download Document</a></dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Procurement Team ({{ members|length }})</h5>
+      {% for m in members %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <div>
+            <div class="fw-semibold small">{{ m.user.name }}</div>
+            <div class="text-muted" style="font-size:0.78rem;">{{ m.user.email }} &bull; {{ m.department or 'Procurement' }}</div>
+          </div>
+          <span class="vb-badge vb-badge-{{ m.status }}">{{ m.role|status_label }}</span>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No team members recorded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

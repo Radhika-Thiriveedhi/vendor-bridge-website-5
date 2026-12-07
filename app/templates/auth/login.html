@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}Sign In — VendorBridge{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+      <div class="vb-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="VendorBridge" width="48" height="48" class="mb-2 rounded-3">
+          <h2 class="fw-bold mb-1">Welcome Back</h2>
+          <p class="text-muted small">Sign in to your buyer workspace, supplier portal, or admin console.</p>
+        </div>
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.email.label(class="form-label fw-semibold small") }}
+            {{ form.email(class="form-control", placeholder="you@company.com") }}
+            {% for err in form.email.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              {{ form.password.label(class="form-label fw-semibold small") }}
+              <a href="{{ url_for('auth.forgot_password') }}" class="small">Forgot password?</a>
+            </div>
+            {{ form.password(class="form-control", placeholder="Enter your password") }}
+            {% for err in form.password.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="d-grid mt-4">
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+        <hr class="my-4">
+        <div class="text-center small text-muted">
+          New to VendorBridge?
+          <a href="{{ url_for('auth.register') }}" class="fw-semibold">Register Business</a> &bull;
+          <a href="{{ url_for('auth.vendor_register') }}" class="fw-semibold">Register Vendor</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

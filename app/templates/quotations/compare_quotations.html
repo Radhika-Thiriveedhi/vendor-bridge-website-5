@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Compare Quotations — {{ rfq.request_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="mono fw-bold">{{ rfq.request_number }}</span>
+      <span class="vb-badge vb-badge-{{ rfq.status }}">{{ rfq.status|status_label }}</span>
+    </div>
+    <h2 class="fw-bold mb-0">Side-by-Side Quotation Comparison</h2>
+    <p class="text-muted small mb-0">{{ rfq.title }} &bull; {{ matrix.total_quotes }} quote(s) received ({{ matrix.eligible_count }} eligible)</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}" class="btn btn-sand btn-sm">RFQ Details</a>
+    {% if rfq.awarded_quotation %}
+      <form method="POST" action="{{ url_for('quotations.convert_to_po', quotation_id=rfq.awarded_quotation.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> Create PO from Winner</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if matrix.total_quotes > 0 %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="vb-kpi-card sage">
+      <div class="vb-kpi-label">Lowest Eligible Bid</div>
+      <div class="vb-kpi-value">{{ matrix.lowest_quotation.total_amount|currency(rfq.currency) if matrix.lowest_quotation else 'N/A' }}</div>
+      <div class="vb-kpi-sub">{{ matrix.lowest_quotation.vendor.business_name if matrix.lowest_quotation else 'No fully eligible bid' }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="vb-kpi-card ochre">
+      <div class="vb-kpi-label">Best Value Recommendation</div>
+      <div class="vb-kpi-value">{{ matrix.best_value_quotation.vendor.business_name if matrix.best_value_quotation else 'N/A' }}</div>
+      <div class="vb-kpi-sub">Weighted across price (55%), delivery (25%) &amp; rating (20%)</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="vb-kpi-card">
+      <div class="vb-kpi-label">Savings vs Highest Bid</div>
+      <div class="vb-kpi-value">{{ matrix.savings_vs_highest|currency(rfq.currency) }}</div>
+      <div class="vb-kpi-sub">Avg bid: {{ matrix.average_total|currency(rfq.currency) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for entry in matrix.entries %}
+    {% set q = entry.quotation %}
+    <div class="col-md-6 col-xl-4">
+      <div class="vb-quote-summary-card {% if q.status == 'selected' %}is-selected{% elif entry.is_lowest %}is-lowest{% endif %}">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <div class="mono small text-muted">{{ q.quotation_number }}</div>
+            <h5 class="fw-bold mb-0">{{ entry.vendor.business_name }}</h5>
+          </div>
+          <span class="vb-badge vb-badge-{{ q.status }}">{{ q.status|status_label }}</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% if entry.is_lowest %}<span class="vb-badge vb-badge-active"><i class="bi bi-award"></i> Lowest Eligible</span>{% endif %}
+          {% if entry.is_best_value %}<span class="vb-badge vb-badge-preferred"><i class="bi bi-stars"></i> Best Value ({{ entry.value_score }})</span>{% endif %}
+          {% if entry.is_fastest %}<span class="vb-badge vb-badge-pending"><i class="bi bi-lightning"></i> Fastest ({{ q.delivery_days }}d)</span>{% endif %}
+          {% if not entry.is_eligible %}<span class="vb-badge vb-badge-rejected">Ineligible</span>{% endif %}
+        </div>
+
+        <div class="fs-4 fw-bold mono mb-1">{{ q.total_amount|currency(rfq.currency) }}</div>
+        <div class="small text-muted mb-2">
+          {% if entry.delta_vs_lowest > 0 %}
+            +{{ entry.delta_vs_lowest|currency(rfq.currency) }} (+{{ entry.delta_percent }}%) vs lowest
+          {% else %}
+            Baseline lowest commercial total
+          {% endif %}
+        </div>
+        <div class="small mb-3">
+          <div>Delivery: <strong>{{ q.delivery_days }} days</strong> &bull; Terms: <strong>{{ q.payment_terms }}</strong></div>
+          <div>Valid Until: <strong>{{ q.valid_until or 'Open' }}</strong> &bull; Rating: <strong>{{ "%.1f"|format(entry.vendor_rating) }}/5</strong></div>
+        </div>
+        {% if entry.ineligible_reasons %}
+          <div class="small text-danger mb-2">{{ entry.ineligible_reasons|join('; ') }}</div>
+        {% endif %}
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('quotations.quotation_details', quotation_id=q.id) }}" class="btn btn-sm btn-sand">Inspect Lines</a>
+          {% if rfq.status != 'awarded' %}
+            <button type="button" class="btn btn-sm btn-primary select-quote-btn" data-quote-id="{{ q.id }}" data-quote-number="{{ q.quotation_number }}" data-vendor-name="{{ entry.vendor.business_name }}">
+              Choose Winner
+            </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="vb-card mb-4">
+  <div class="vb-card-header"><span class="fw-bold">Item-by-Item Unit Price Matrix</span></div>
+  <div class="vb-comparison-grid">
+    <table class="table vb-table vb-compare-table">
+      <thead>
+        <tr>
+          <th>Requested Item &amp; Qty</th>
+          {% for entry in matrix.entries %}
+            <th class="{% if entry.is_lowest %}vb-compare-col-lowest{% elif entry.is_best_value %}vb-compare-col-best{% endif %}">
+              {{ entry.vendor.business_name }}
+              <div class="small fw-normal mono">{{ entry.quotation.quotation_number }}</div>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matrix.item_rows %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ row.request_item.item_name }}</div>
+              <div class="small text-muted mono">{{ row.request_item.quantity }} {{ row.request_item.unit_of_measure }}</div>
+            </td>
+            {% for cell in row.cells %}
+              <td class="{% if cell.is_lowest_unit %}vb-lowest-cell{% endif %}">
+                {% if cell.line %}
+                  <div class="mono">{{ cell.line.unit_price|currency(rfq.currency) }} / {{ row.request_item.unit_of_measure }}</div>
+                  <div class="small text-muted mono">Line: {{ cell.line.line_total|currency(rfq.currency) }}</div>
+                {% else %}
+                  <span class="text-muted small">No quote</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        <tr class="table-light fw-bold">
+          <td>Grand Total (incl. tax &amp; freight)</td>
+          {% for entry in matrix.entries %}
+            <td class="mono {% if entry.is_lowest %}vb-lowest-cell{% endif %}">{{ entry.quotation.total_amount|currency(rfq.currency) }}</td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="vb-card p-4" id="awardDecisionPanel">
+      <h5 class="fw-bold mb-2">Record Vendor Selection Decision</h5>
+      {% if rfq.awarded_quotation %}
+        <div class="alert alert-success mb-3">
+          Awarded to <strong>{{ rfq.awarded_quotation.vendor.business_name }}</strong> ({{ rfq.awarded_quotation.quotation_number }}).
+        </div>
+      {% else %}
+        <form method="POST" action="{{ url_for('comparison.award_quotation', request_id=rfq.id) }}">
+          {{ award_form.hidden_tag() }}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Winning Quotation</label>
+            <select name="quotation_id" id="awardQuotationIdInput" class="form-select" required>
+              {% for entry in matrix.entries %}
+                <option value="{{ entry.quotation.id }}" {% if matrix.lowest_quotation and entry.quotation.id == matrix.lowest_quotation.id %}selected{% endif %}>
+                  {{ entry.quotation.quotation_number }} — {{ entry.vendor.business_name }} ({{ entry.quotation.total_amount|currency(rfq.currency) }})
+                </option>
+              {% endfor %}
+            </select>
+            <div class="small text-muted mt-1">Selected: <span id="awardSelectedLabel" class="fw-semibold">{{ matrix.lowest_quotation.quotation_number if matrix.lowest_quotation else '' }}</span></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Decision Rationale</label>
+            <textarea name="decision_notes" rows="2" class="form-control" placeholder="Lowest eligible bid meeting delivery lead-time requirement."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Confirm Winning Vendor</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="vb-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Bid Total Visual Comparison</h5>
+      <div class="vb-chart-box"><canvas id="comparisonTotalChart" data-request-id="{{ rfq.id }}"></canvas></div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="vb-card p-5 text-center text-muted">
+  No vendor quotations have been submitted for {{ rfq.request_number }} yet.
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>{% endblock %}

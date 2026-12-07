@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}VendorBridge — Multi-Business Procurement & Quotation Comparison{% endblock %}
+
+{% block public_content %}
+<section class="vb-hero">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <span class="vb-eyebrow mb-3"><i class="bi bi-compass"></i> B2B Sourcing &amp; Operations</span>
+        <h1 class="display-5 fw-bold mb-3">Compare supplier quotes cleanly, issue purchase orders with confidence.</h1>
+        <p class="lead text-secondary mb-4">
+          VendorBridge brings buyer organizations, purchase managers, and suppliers into one disciplined ledger — from structured RFQs and side-by-side bid scoring to partial goods receiving and PDF procurement audits.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Register Your Business</a>
+          <a href="{{ url_for('auth.vendor_register') }}" class="btn btn-outline-primary btn-lg">Join as Supplier</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sand btn-lg">Sign In</a>
+        </div>
+        <div class="row g-3 pt-2">
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 mono">{{ stats.businesses }}</div>
+            <div class="small text-muted">Active Buyers</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 mono">{{ stats.vendors }}</div>
+            <div class="small text-muted">Verified Vendors</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 mono">{{ stats.rfqs }}</div>
+            <div class="small text-muted">RFQs Issued</div>
+          </div>
+          <div class="col-6 col-sm-3">
+            <div class="fw-bold fs-4 mono">{{ stats.orders }}</div>
+            <div class="small text-muted">Purchase Orders</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="vb-card p-2">
+          <img src="{{ url_for('static', filename='images/hero-image.png') }}" alt="VendorBridge Quotation Comparison Matrix" class="img-fluid rounded-3">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row mb-4">
+      <div class="col-lg-7">
+        <h2 class="fw-bold mb-2">Built for real procurement teams — not generic CRUD screens.</h2>
+        <p class="text-muted">Strict business-level record isolation ensures every company sees only its own RFQs, quotations, POs, and deliveries while suppliers serve multiple buyers seamlessly.</p>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="vb-card h-100 p-4">
+          <div class="vb-vendor-avatar mb-3"><i class="bi bi-file-earmark-ruled"></i></div>
+          <h5 class="fw-bold">Targeted RFQs</h5>
+          <p class="text-muted small mb-0">Bundle catalog SKUs, set target prices and deadlines, and invite only verified suppliers to bid.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="vb-card h-100 p-4">
+          <div class="vb-vendor-avatar mb-3" style="color:var(--vb-sage);"><i class="bi bi-columns-gap"></i></div>
+          <h5 class="fw-bold">Bid Comparison Engine</h5>
+          <p class="text-muted small mb-0">Highlight the lowest eligible quotation, compare per-item unit pricing, lead times, and weighted value scores.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="vb-card h-100 p-4">
+          <div class="vb-vendor-avatar mb-3" style="color:var(--vb-ochre);"><i class="bi bi-receipt-cutoff"></i></div>
+          <h5 class="fw-bold">PO Approvals &amp; PDFs</h5>
+          <p class="text-muted small mb-0">Convert winning quotes into numbered POs with tax, discounts, owner approval gates, and printable PDFs.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="vb-card h-100 p-4">
+          <div class="vb-vendor-avatar mb-3" style="color:var(--vb-espresso);"><i class="bi bi-box2-check"></i></div>
+          <h5 class="fw-bold">Partial Receiving &amp; Ratings</h5>
+          <p class="text-muted small mb-0">Track dispatches, log partial receipts or damaged items, and rate suppliers on quality and timeliness.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

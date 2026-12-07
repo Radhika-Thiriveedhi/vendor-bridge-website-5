@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Invited RFQs — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Invited Quotation Requests</h2>
+  <p class="text-muted small">RFQs explicitly issued to {{ vendor.business_name }} across buyer organizations.</p>
+</div>
+
+<div class="vb-card">
+  <div class="table-responsive">
+    <table class="table vb-table">
+      <thead><tr><th>RFQ #</th><th>Buyer Organization</th><th>Title</th><th>Deadline</th><th>RFQ Status</th><th>Your Bid</th><th></th></tr></thead>
+      <tbody>
+        {% for inv in invitations %}
+          {% set rfq = inv.request %}
+          {% set q = existing_quotes.get(rfq.id) %}
+          <tr>
+            <td class="mono fw-semibold"><a href="{{ url_for('rfq.request_details', request_id=rfq.id) }}">{{ rfq.request_number }}</a></td>
+            <td>{{ rfq.business.business_name }}</td>
+            <td>{{ rfq.title }}</td>
+            <td>{{ rfq.deadline }}</td>
+            <td><span class="vb-badge vb-badge-{{ rfq.status }}">{{ rfq.status|status_label }}</span></td>
+            <td class="mono">{{ q.total_amount|currency(rfq.currency) if q else 'Not Submitted' }}</td>
+            <td class="text-end">
+              {% if rfq.status == 'open' %}
+                <a href="{{ url_for('quotations.submit_quotation', request_id=rfq.id) }}" class="btn btn-sm btn-primary">{{ 'Update Quote' if q else 'Submit Quote' }}</a>
+              {% elif q %}
+                <a href="{{ url_for('quotations.quotation_details', quotation_id=q.id) }}" class="btn btn-sm btn-sand">View Quote</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No quotation requests received yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Rate {{ vendor.business_name }} — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Evaluate Supplier — {{ vendor.business_name }}</h2>
+  <p class="text-muted small">Rate product quality, delivery punctuality, and communication.</p>
+</div>
+<div class="vb-card p-4" style="max-width:660px;">
+  <form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      <div class="col-md-4">{{ form.quality_rating.label(class="form-label fw-semibold small") }}{{ form.quality_rating(class="form-select") }}</div>
+      <div class="col-md-4">{{ form.delivery_rating.label(class="form-label fw-semibold small") }}{{ form.delivery_rating(class="form-select") }}</div>
+      <div class="col-md-4">{{ form.communication_rating.label(class="form-label fw-semibold small") }}{{ form.communication_rating(class="form-select") }}</div>
+      <div class="col-12">{{ form.order_id.label(class="form-label fw-semibold small") }}{{ form.order_id(class="form-select") }}</div>
+      <div class="col-12">{{ form.feedback.label(class="form-label fw-semibold small") }}{{ form.feedback(class="form-control", rows=3, placeholder="Comment on packaging, spec compliance, and responsiveness...") }}</div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      {{ form.submit(class="btn btn-primary") }}
+      <a href="{{ url_for('vendors.vendor_performance', vendor_id=vendor.id) }}" class="btn btn-sand">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

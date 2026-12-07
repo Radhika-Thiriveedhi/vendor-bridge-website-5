@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Update Delivery' if delivery else 'Dispatch Order' }} — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <span class="mono small text-muted">PO {{ order.order_number }} &bull; {{ order.business.business_name }}</span>
+  <h2 class="fw-bold mb-0">{{ 'Update Shipment ' + delivery.delivery_number if delivery else 'Dispatch Purchase Order' }}</h2>
+</div>
+
+<div class="vb-card p-4" style="max-width:860px;">
+  <form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">{{ form.dispatch_date.label(class="form-label fw-semibold small") }}{{ form.dispatch_date(class="form-control") }}</div>
+      <div class="col-md-4">{{ form.expected_delivery_date.label(class="form-label fw-semibold small") }}{{ form.expected_delivery_date(class="form-control") }}</div>
+      <div class="col-md-4">{{ form.status.label(class="form-label fw-semibold small") }}{{ form.status(class="form-select") }}</div>
+      <div class="col-md-6">{{ form.carrier_name.label(class="form-label fw-semibold small") }}{{ form.carrier_name(class="form-control", placeholder="BlueDart / DHL / Own Fleet") }}</div>
+      <div class="col-md-6">{{ form.tracking_number.label(class="form-label fw-semibold small") }}{{ form.tracking_number(class="form-control", placeholder="TRK-984210") }}</div>
+      <div class="col-12">{{ form.dispatch_notes.label(class="form-label fw-semibold small") }}{{ form.dispatch_notes(class="form-control", rows=2) }}</div>
+    </div>
+
+    {% if not delivery %}
+      <h6 class="fw-bold mb-2">Quantities in This Shipment</h6>
+      <div class="table-responsive mb-4">
+        <table class="table vb-table">
+          <thead><tr><th>Item</th><th>Ordered</th><th>Already Received</th><th>Dispatch Qty</th></tr></thead>
+          <tbody>
+            {% for po_item in order.items %}
+              <tr>
+                <td class="fw-semibold">{{ po_item.item_name }}</td>
+                <td class="mono">{{ po_item.quantity }}</td>
+                <td class="mono">{{ po_item.received_quantity }}</td>
+                <td style="max-width:120px;">
+                  <input type="number" step="0.01" min="0" name="dispatch_qty_{{ po_item.id }}" value="{{ po_item.remaining_quantity }}" class="form-control form-control-sm">
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <div class="d-flex gap-2">
+      {{ form.submit(class="btn btn-primary") }}
+      <a href="{{ url_for('purchase_orders.order_details', order_id=order.id) }}" class="btn btn-sand">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

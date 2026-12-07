@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Platform Admin Dashboard — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Platform Administration &amp; Governance</h2>
+    <p class="text-muted small mb-0">Approve supplier registrations, manage buyer workspaces, and inspect platform audit activity.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.vendors') }}" class="btn btn-primary btn-sm">Vendor Approvals ({{ metrics.pending_vendors }})</a>
+    <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-sand btn-sm">Audit Logs</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card">
+      <div class="vb-kpi-label">Registered Businesses</div>
+      <div class="vb-kpi-value">{{ metrics.total_businesses }}</div>
+      <div class="vb-kpi-sub">{{ metrics.active_businesses }} active workspaces</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card ochre">
+      <div class="vb-kpi-label">Vendor Accounts</div>
+      <div class="vb-kpi-value">{{ metrics.total_vendors }}</div>
+      <div class="vb-kpi-sub">{{ metrics.pending_vendors }} awaiting verification</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card sage">
+      <div class="vb-kpi-label">Platform Users</div>
+      <div class="vb-kpi-value">{{ metrics.total_users }}</div>
+      <div class="vb-kpi-sub">Across 4 role types</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="vb-kpi-card espresso">
+      <div class="vb-kpi-label">Transaction Volume</div>
+      <div class="vb-kpi-value">{{ metrics.total_pos }} POs</div>
+      <div class="vb-kpi-sub">{{ metrics.total_rfqs }} RFQs &bull; {{ metrics.total_deliveries }} deliveries</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">Pending Vendor Approvals</span>
+        <a href="{{ url_for('admin.vendors') }}" class="small">Manage All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Supplier</th><th>City</th><th></th></tr></thead>
+          <tbody>
+            {% for v in pending_vendors %}
+              <tr>
+                <td><div class="fw-semibold">{{ v.business_name }}</div><div class="small text-muted">{{ v.email }}</div></td>
+                <td>{{ v.city or '-' }}</td>
+                <td class="text-end">
+                  <form method="POST" action="{{ url_for('admin.approve_vendor', vendor_id=v.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-sage">Approve</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-muted text-center py-4">No pending vendor registrations.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="vb-card">
+      <div class="vb-card-header">
+        <span class="fw-bold">Recent Activity Trail</span>
+        <a href="{{ url_for('admin.activity_logs') }}" class="small">Full Log</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Action</th><th>Details</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for log in recent_logs %}
+              <tr>
+                <td class="mono small fw-semibold">{{ log.action }}</td>
+                <td class="small">{{ log.details or '-' }}</td>
+                <td class="small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-muted text-center py-4">No activity logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

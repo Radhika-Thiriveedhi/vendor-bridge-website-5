@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}Vendor Registration — VendorBridge{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="vb-card p-4 p-md-5">
+        <span class="vb-eyebrow mb-2">Supplier Portal</span>
+        <h2 class="fw-bold mb-1">Register as a Vendor / Supplier</h2>
+        <p class="text-muted small mb-4">Respond to RFQs from multiple businesses, manage deliveries, and build verified performance ratings.</p>
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6">
+              {{ form.name.label(class="form-label fw-semibold small") }}
+              {{ form.name(class="form-control", placeholder="Karthik Reddy") }}
+              {% for err in form.name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.email.label(class="form-label fw-semibold small") }}
+              {{ form.email(class="form-control", placeholder="sales@supplier.com") }}
+              {% for err in form.email.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.business_name.label(class="form-label fw-semibold small") }}
+              {{ form.business_name(class="form-control", placeholder="Deccan Steel Works") }}
+              {% for err in form.business_name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.category_focus.label(class="form-label fw-semibold small") }}
+              {{ form.category_focus(class="form-control", placeholder="Raw Materials & Fasteners") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.phone.label(class="form-label fw-semibold small") }}
+              {{ form.phone(class="form-control") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.city.label(class="form-label fw-semibold small") }}
+              {{ form.city(class="form-control") }}
+            </div>
+            <div class="col-md-4">
+              {{ form.payment_terms.label(class="form-label fw-semibold small") }}
+              {{ form.payment_terms(class="form-control") }}
+            </div>
+            <div class="col-md-6">
+              {{ form.password.label(class="form-label fw-semibold small") }}
+              {{ form.password(class="form-control") }}
+              {% for err in form.password.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6">
+              {{ form.confirm_password.label(class="form-label fw-semibold small") }}
+              {{ form.confirm_password(class="form-control") }}
+              {% for err in form.confirm_password.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+            </div>
+          </div>
+          <div class="mt-4 d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('auth.login') }}" class="small">Already registered? Sign In</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

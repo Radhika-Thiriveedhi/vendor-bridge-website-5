@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Create Purchase Order — VendorBridge{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Create Purchase Order</h2>
+  <p class="text-muted small">Build an itemized PO with live tax, discount, and shipping calculations.</p>
+</div>
+
+<form method="POST" id="purchaseOrderForm">
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="vb-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Order Header</h5>
+        <div class="row g-3">
+          <div class="col-md-6">{{ form.title.label(class="form-label fw-semibold small") }}{{ form.title(class="form-control", placeholder="Monthly Warehouse Supply PO") }}</div>
+          <div class="col-md-6">{{ form.vendor_id.label(class="form-label fw-semibold small") }}{{ form.vendor_id(class="form-select") }}</div>
+          <div class="col-md-4">{{ form.expected_delivery_date.label(class="form-label fw-semibold small") }}{{ form.expected_delivery_date(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.payment_terms.label(class="form-label fw-semibold small") }}{{ form.payment_terms(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.tax_rate.label(class="form-label fw-semibold small") }}{{ form.tax_rate(class="form-control") }}</div>
+          <div class="col-md-6">{{ form.discount_amount.label(class="form-label fw-semibold small") }}{{ form.discount_amount(class="form-control") }}</div>
+          <div class="col-md-6">{{ form.shipping_cost.label(class="form-label fw-semibold small") }}{{ form.shipping_cost(class="form-control") }}</div>
+          <div class="col-12">{{ form.shipping_address.label(class="form-label fw-semibold small") }}{{ form.shipping_address(class="form-control", rows=2) }}</div>
+          <div class="col-12">{{ form.notes.label(class="form-label fw-semibold small") }}{{ form.notes(class="form-control", rows=2) }}</div>
+        </div>
+      </div>
+
+      <div class="vb-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0">Order Line Items</h5>
+          <button type="button" id="addPoItemBtn" class="btn btn-sand btn-sm"><i class="bi bi-plus"></i> Add Item</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table vb-table">
+            <thead><tr><th>Product</th><th>Item Name *</th><th>SKU</th><th>Qty</th><th>UOM</th><th>Unit Price</th><th class="text-end">Line Total</th><th></th></tr></thead>
+            <tbody id="poItemsBody">
+              <tr>
+                <td>
+                  <select name="item_product_id[]" class="form-select form-select-sm po-product-select">
+                    <option value="">-- Custom --</option>
+                    {% for p in products %}
+                      <option value="{{ p.id }}" data-name="{{ p.name }}" data-sku="{{ p.sku }}" data-uom="{{ p.unit_of_measure }}" data-price="{{ p.reference_price }}">{{ p.sku }} — {{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="text" name="item_name[]" class="form-control form-control-sm po-name" required></td>
+                <td style="max-width:90px;"><input type="text" name="item_sku[]" class="form-control form-control-sm po-sku"></td>
+                <td style="max-width:85px;"><input type="number" step="0.01" min="0.01" name="item_quantity[]" class="form-control form-control-sm po-qty" value="1" required></td>
+                <td style="max-width:75px;"><input type="text" name="item_uom[]" class="form-control form-control-sm po-uom" value="pcs"></td>
+                <td style="max-width:105px;"><input type="number" step="0.01" min="0" name="item_unit_price[]" class="form-control form-control-sm po-price" value="0.00" required></td>
+                <td class="text-end mono po-line-total">0.00</td>
+                <td><button type="button" class="btn btn-sm btn-sand remove-row-btn">&times;</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <template id="poItemTemplate">
+          <tr>
+            <td>
+              <select name="item_product_id[]" class="form-select form-select-sm po-product-select">
+                <option value="">-- Custom --</option>
+                {% for p in products %}
+                  <option value="{{ p.id }}" data-name="{{ p.name }}" data-sku="{{ p.sku }}" data-uom="{{ p.unit_of_measure }}" data-price="{{ p.reference_price }}">{{ p.sku }} — {{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input type="text" name="item_name[]" class="form-control form-control-sm po-name" required></td>
+            <td style="max-width:90px;"><input type="text" name="item_sku[]" class="form-control form-control-sm po-sku"></td>
+            <td style="max-width:85px;"><input type="number" step="0.01" min="0.01" name="item_quantity[]" class="form-control form-control-sm po-qty" value="1" required></td>
+            <td style="max-width:75px;"><input type="text" name="item_uom[]" class="form-control form-control-sm po-uom" value="pcs"></td>
+            <td style="max-width:105px;"><input type="number" step="0.01" min="0" name="item_unit_price[]" class="form-control form-control-sm po-price" value="0.00" required></td>
+            <td class="text-end mono po-line-total">0.00</td>
+            <td><button type="button" class="btn btn-sm btn-sand remove-row-btn">&times;</button></td>
+          </tr>
+        </template>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="vb-po-summary-box sticky-top" style="top:84px;">
+        <h5 class="fw-bold mb-3">Order Totals ({{ business.currency }})</h5>
+        <div class="d-flex justify-content-between small mb-2"><span>Subtotal</span><span id="poSubtotalPreview" class="mono fw-semibold">0.00</span></div>
+        <div class="d-flex justify-content-between small mb-2"><span>Estimated Tax</span><span id="poTaxPreview" class="mono">0.00</span></div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <span class="fw-bold">Grand Total</span>
+          <span id="poGrandPreview" class="vb-po-grand-total">0.00</span>
+        </div>
+        <div class="d-grid gap-2">
+          {% if current_user.role == 'business_owner' %}
+            <button type="submit" name="action_mode" value="approve" class="btn btn-primary">Create &amp; Approve PO</button>
+          {% else %}
+            <button type="submit" name="action_mode" value="submit" class="btn btn-primary">Submit for Owner Approval</button>
+          {% endif %}
+          <button type="submit" name="action_mode" value="draft" class="btn btn-sand">Save as Draft</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/purchase_order.js') }}"></script>{% endblock %}

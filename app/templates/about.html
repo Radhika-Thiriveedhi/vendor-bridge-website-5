@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set public_layout = true %}
+{% block title %}Procurement Workflow — VendorBridge{% endblock %}
+
+{% block public_content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <span class="vb-eyebrow mb-2">End-to-End Lifecycle</span>
+      <h1 class="fw-bold mb-3">How VendorBridge Connects Buyers &amp; Suppliers</h1>
+      <p class="lead text-muted mb-4">Four dedicated role portals enforce clean accountability and strict multi-tenant data isolation from quotation request through warehouse receiving.</p>
+
+      <div class="row g-4 mb-5">
+        <div class="col-md-6">
+          <div class="vb-card p-4 h-100">
+            <h5 class="fw-bold">1. Business Owner &amp; Purchase Manager</h5>
+            <p class="text-muted small mb-0">Onboard approved vendors, manage SKU catalogs, publish RFQs to invited suppliers, compare bids side-by-side, approve POs, record dock receipts, and export CSV/PDF procurement reports.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="vb-card p-4 h-100">
+            <h5 class="fw-bold">2. Vendor / Supplier Portal</h5>
+            <p class="text-muted small mb-0">Supply products to multiple businesses simultaneously while seeing only RFQs explicitly sent to you. Submit itemized pricing, dispatch orders with carrier tracking, and view your performance scorecards.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="vb-card p-4 h-100">
+            <h5 class="fw-bold">3. Platform Administrator</h5>
+            <p class="text-muted small mb-0">Verify newly registered suppliers, govern business workspaces and user accounts, and monitor platform-wide activity audit logs.</p>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="vb-card p-4 h-100">
+            <h5 class="fw-bold">4. Tenant Isolation Guarantee</h5>
+            <p class="text-muted small mb-0">Every RFQ, quotation, PO, delivery, and rating is bound to its owning `business_id`. Cross-business access is strictly blocked at both query and route authorization layers.</p>
+          </div>
+        </div>
+      </div>
+
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Your Business Workspace</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Team Members — {{ business.business_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-0">Procurement Team Members</h2>
+  <p class="text-muted small">Invite Purchase Managers or co-owners into {{ business.business_name }}'s isolated workspace.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="vb-card p-4">
+      <h5 class="fw-bold mb-3">Add Team Member</h5>
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">{{ form.name.label(class="form-label fw-semibold small") }}{{ form.name(class="form-control") }}</div>
+        <div class="mb-3">{{ form.email.label(class="form-label fw-semibold small") }}{{ form.email(class="form-control") }}</div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">{{ form.role.label(class="form-label fw-semibold small") }}{{ form.role(class="form-select") }}</div>
+          <div class="col-6">{{ form.department.label(class="form-label fw-semibold small") }}{{ form.department(class="form-control") }}</div>
+        </div>
+        <div class="mb-3">{{ form.phone.label(class="form-label fw-semibold small") }}{{ form.phone(class="form-control") }}</div>
+        <div class="mb-3">{{ form.password.label(class="form-label fw-semibold small") }}{{ form.password(class="form-control") }}</div>
+        {{ form.submit(class="btn btn-primary w-100") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="vb-card">
+      <div class="vb-card-header"><span class="fw-bold">Current Team ({{ members|length }})</span></div>
+      <div class="table-responsive">
+        <table class="table vb-table">
+          <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for m in members %}
+              <tr>
+                <td><div class="fw-semibold">{{ m.user.name }}</div><div class="small text-muted">{{ m.user.email }}</div></td>
+                <td>{{ m.role|status_label }}</td>
+                <td>{{ m.department or '-' }}</td>
+                <td><span class="vb-badge vb-badge-{{ m.status }}">{{ m.status|status_label }}</span></td>
+                <td class="text-end">
+                  {% if m.user_id != current_user.id %}
+                    <form method="POST" action="{{ url_for('members.toggle_member', member_id=m.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-sand">{{ 'Deactivate' if m.status == 'active' else 'Activate' }}</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
