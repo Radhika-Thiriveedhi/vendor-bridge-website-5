@@ -16,3 +16,6 @@
 | `/categories/api/list` | `GET` | Authenticated | Product categories scoped to active business |
 | `/rfqs/api/list` | `GET` | Buyer / Invited Vendor | Role-scoped quotation requests JSON |
 | `/purchase-orders/api/list` | `GET` | Buyer / Vendor / Admin | Purchase Orders list hiding internal drafts from vendors |
+| `/deliveries/api/list` | `GET` | Buyer / Vendor / Admin | Scoped shipment list with discrepancy flags |
+| `/ratings/api/summary` | `GET` | Owner / Manager | Business vendor review tally and average rating |
+| `/business/api/members` | `GET` | Business Owner | Team member roster JSON |
