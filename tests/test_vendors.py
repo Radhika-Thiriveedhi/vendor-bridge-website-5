@@ -111,3 +111,10 @@ def test_vendor_edit_and_directory_search_api(client, app, seeded_env):
     )
     assert edit_resp.status_code == 200
     assert b"Supplier One Industrial" in edit_resp.data
+
+
+def test_vendor_directory_search_filter_render(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    page = client.get("/vendors/?q=Supplier+Two")
+    assert page.status_code == 200
+    assert b"Supplier Two" in page.data
