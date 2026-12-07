@@ -23,3 +23,9 @@
   outline: 2px solid var(--vb-primary);
   outline-offset: 2px;
 }
+
+@media print {
+  .vb-report-tabs, .btn {
+    display: none !important;
+  }
+}
