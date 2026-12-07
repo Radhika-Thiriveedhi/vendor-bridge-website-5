@@ -59,3 +59,12 @@ def test_purchase_order_workflow_and_pdf_generation(client, app, seeded_env):
     assert pdf_resp.status_code == 200
     assert pdf_resp.mimetype == "application/pdf"
     assert pdf_resp.data.startswith(b"%PDF")
+
+
+def test_po_transition_validation_matrix():
+    from app.services.purchase_order_service import is_valid_po_transition
+
+    assert is_valid_po_transition("draft", "pending_approval") is True
+    assert is_valid_po_transition("pending_approval", "approved") is True
+    assert is_valid_po_transition("draft", "closed") is False
+    assert is_valid_po_transition("closed", "draft") is False
