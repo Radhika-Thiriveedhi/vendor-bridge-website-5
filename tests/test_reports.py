@@ -53,3 +53,9 @@ def test_reports_empty_business_and_unsupported_export_type(client, app, seeded_
     assert client.get("/reports/api/summary").get_json()["total_spend"] == 0.0
     assert client.get("/reports/export/invalid_type/csv").status_code == 404
     assert client.get("/reports/export/spending/xml").status_code == 404
+
+
+def test_reports_deny_vendor_and_admin_direct_tenant_views(client, seeded_env):
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/reports/").status_code == 403
+    assert client.get("/reports/api/summary").status_code == 403
