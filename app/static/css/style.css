@@ -350,3 +350,9 @@ a:hover {
 .vb-footer a:hover {
   color: #f4b69e;
 }
+
+/* Keyboard Focus Visibility */
+:focus-visible, .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible {
+  outline: 2px solid var(--vb-primary);
+  outline-offset: 2px;
+}
