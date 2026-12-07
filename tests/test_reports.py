@@ -80,3 +80,12 @@ def test_report_pdf_exports_render_non_empty_binary(app, seeded_env):
             fname, pdf_bytes = export_report_pdf(kind, seeded_env["biz_a"].id, "Alpha Manufacturing", "USD")
             assert fname.endswith(".pdf")
             assert pdf_bytes.startswith(b"%PDF") and len(pdf_bytes) > 500
+
+
+def test_purchase_manager_can_view_reports_and_api_summary(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/reports/").status_code == 200
+    res = client.get("/reports/api/summary")
+    assert res.status_code == 200
+    payload = res.get_json()
+    assert "on_time_deliveries" in payload and "total_rfq_savings" in payload
