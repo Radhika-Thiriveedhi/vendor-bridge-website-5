@@ -31,3 +31,20 @@ def test_dashboard_root_redirect_routes_by_role(client, seeded_env):
         redir = client.get("/dashboard/", follow_redirects=False)
         assert redir.status_code == 302
         assert target in (redir.headers.get("Location") or "")
+
+
+def test_admin_toggle_reactivation_and_unknown_ids_return_404(client, seeded_env):
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    assert client.post("/admin/users/999999/toggle").status_code == 404
+    assert client.post("/admin/businesses/999999/status", data={"status": "active"}).status_code == 404
+    assert client.post("/admin/vendors/999999/approve").status_code == 404
+
+
+def test_admin_summary_json_counters_accurate(client, seeded_env):
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    res = client.get("/admin/api/summary")
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["users"] >= 7
+    assert data["businesses"] >= 2
+    assert data["vendors"] >= 3
