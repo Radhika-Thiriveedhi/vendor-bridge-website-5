@@ -64,3 +64,32 @@ def test_permissions_rfq_and_quotation_isolation(app, seeded_env):
         assert can_view_quotation(quote, seeded_env["v1_user"]) is True
         assert can_view_quotation(quote, seeded_env["v2_user"]) is False
         assert can_view_quotation(quote, seeded_env["owner_b"]) is False
+
+
+def test_permissions_order_and_delivery_isolation(app, seeded_env):
+    with app.app_context():
+        draft = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["manager_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Plate", "quantity": 10, "unit_price": 5.0}],
+            header_data={"title": "Draft Secret PO", "status": "draft"},
+        )
+        approved = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Plate", "quantity": 10, "unit_price": 5.0}],
+            header_data={"title": "Approved PO", "status": "approved"},
+        )
+        dlv = create_dispatch_for_order(approved, seeded_env["v1_user"], {"carrier_name": "FedEx"})
+
+        # Vendor cannot view draft POs before approval/sending
+        assert can_view_purchase_order(draft, seeded_env["v1_user"]) is False
+        assert can_view_purchase_order(approved, seeded_env["v1_user"]) is True
+        assert can_view_purchase_order(approved, seeded_env["v2_user"]) is False
+        assert can_view_purchase_order(approved, seeded_env["owner_b"]) is False
+
+        assert can_view_delivery(dlv, seeded_env["manager_a"]) is True
+        assert can_view_delivery(dlv, seeded_env["v1_user"]) is True
+        assert can_view_delivery(dlv, seeded_env["owner_b"]) is False
