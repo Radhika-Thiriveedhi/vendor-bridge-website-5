@@ -175,3 +175,18 @@ def test_delivery_list_and_missing_id_404(client, seeded_env):
     login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
     assert client.get("/deliveries/").status_code == 200
     assert client.get("/deliveries/999999").status_code == 404
+
+
+def test_delivery_partial_receipt_updates_condition_and_po_status(app, seeded_env):
+    from app.services.delivery_service import create_dispatch_for_order, record_goods_receipt
+
+    with app.app_context():
+        po = create_purchase_order(
+            seeded_env["biz_a"].id, seeded_env["owner_a"], seeded_env["v1"].id,
+            [{"item_name": "Filter", "quantity": 50, "unit_price": 10.0}],
+            {"title": "Partial Check PO", "status": "approved"},
+        )
+        dlv = create_dispatch_for_order(po, seeded_env["v1_user"], {"carrier_name": "UPS"})
+        record_goods_receipt(dlv, seeded_env["manager_a"], {dlv.items[0].id: {"received_quantity": 25.0}})
+        assert dlv.items[0].condition_status == "partial"
+        assert po.status == "partially_received"
