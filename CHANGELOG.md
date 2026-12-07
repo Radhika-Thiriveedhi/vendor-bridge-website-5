@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-07
+### Added
+- Multi-contributor E2E, dashboard, admin moderation, upload traversal, and partial-receipt verification suites (`test_e2e_procurement_flow.py`, `test_dashboard_and_admin.py`).
+- Responsive table/print CSS polish, accessible keyboard navigation, and numeric JS sanitization.
+
 ## [1.2.0] - 2026-12-07
 ### Added
 - Domain JSON endpoints: `/api/stats`, `/categories/api/list`, `/rfqs/api/list`, `/purchase-orders/api/list`, `/deliveries/api/list`, `/ratings/api/summary`, and `/business/api/members`.
