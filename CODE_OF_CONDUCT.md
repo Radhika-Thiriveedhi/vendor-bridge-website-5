@@ -7,3 +7,6 @@ Contributors and maintainers of VendorBridge commit to respectful, constructive 
 - Never commit credentials, tokens, or sensitive business records.
 
 Report concerns privately to `radhikathiriveedhi@gmail.com`.
+
+## Maintainer Responsibilities
+Maintainers enforce fair, respectful technical review, validate multi-tenant data isolation on every PR, and respond promptly to reported policy concerns.
