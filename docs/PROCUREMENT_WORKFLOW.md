@@ -14,3 +14,6 @@ RFQ (open) -> Vendor Bids (submitted) -> Comparison Matrix (awarded/selected)
 
 ## Order Transition Guards
 Transition rules are enforced centrally by `is_valid_po_transition` in `app/services/purchase_order_service.py` to prevent illegal backwards jumps.
+
+## Delivery Fulfillment Tracking
+Each `record_goods_receipt` call sums cumulative item receipts across multiple shipments, flags damaged/missing discrepancies (`issue_reported`), and recalculates `PurchaseOrder.fulfillment_percentage`.
