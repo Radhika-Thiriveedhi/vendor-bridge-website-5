@@ -126,3 +126,14 @@ def test_vendor_performance_page_and_business_linking(client, seeded_env):
     assert client.get(f"/vendors/{v2_id}/performance").status_code == 200
     link_resp = client.post(f"/vendors/{v2_id}/link", follow_redirects=True)
     assert link_resp.status_code == 200
+
+
+def test_vendor_add_contact_route(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    resp = client.post(
+        f"/vendors/{seeded_env['v1'].id}/contacts/add",
+        data={"name": "Meera Nair", "designation": "Account Lead", "email": "meera@example.com"},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Meera Nair" in resp.data
