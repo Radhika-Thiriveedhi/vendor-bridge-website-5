@@ -70,7 +70,7 @@ window.VBCharts = (function () {
       data: {
         labels: ['On-Time', 'Delayed', 'Discrepancy Reported'],
         datasets: [{
-          data: [onTime || 0, delayed || 0, issues || 0],
+          data: _toSafeSeries([onTime, delayed, issues]),
           backgroundColor: ['#1f6f54', '#c97b1e', '#9f2d2d'],
           borderWidth: 1
         }]
