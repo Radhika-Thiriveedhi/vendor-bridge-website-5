@@ -118,3 +118,11 @@ def test_vendor_directory_search_filter_render(client, seeded_env):
     page = client.get("/vendors/?q=Supplier+Two")
     assert page.status_code == 200
     assert b"Supplier Two" in page.data
+
+
+def test_vendor_performance_page_and_business_linking(client, seeded_env):
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    v2_id = seeded_env["v2"].id
+    assert client.get(f"/vendors/{v2_id}/performance").status_code == 200
+    link_resp = client.post(f"/vendors/{v2_id}/link", follow_redirects=True)
+    assert link_resp.status_code == 200
