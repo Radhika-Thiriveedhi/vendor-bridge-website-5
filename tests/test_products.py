@@ -103,3 +103,12 @@ def test_empty_category_can_be_created_and_deleted(client, app, seeded_env):
     assert del_resp.status_code == 200
     with app.app_context():
         assert Category.query.filter_by(id=cat_id).first() is None
+
+
+def test_product_details_and_cross_tenant_view_guard(client, seeded_env):
+    pid = seeded_env["prod_a1"].id
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get(f"/products/{pid}").status_code == 200
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get(f"/products/{pid}").status_code == 403
