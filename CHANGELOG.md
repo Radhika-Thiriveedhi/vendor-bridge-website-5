@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0] - 2026-12-07
+### Added
+- Domain JSON endpoints: `/api/stats`, `/categories/api/list`, `/rfqs/api/list`, `/purchase-orders/api/list`, `/deliveries/api/list`, `/ratings/api/summary`, and `/business/api/members`.
+- Expanded HTTP security headers (`Permissions-Policy`, `Cross-Origin-Opener-Policy`), static quality gate (`scripts/check_quality.py`), GitHub templates, and `pyproject.toml`.
+- Comprehensive unit, permission, service, and route isolation test suites (`test_utils_currency.py`, `test_utils_validators.py`, `test_permissions.py`, `test_app_factory.py`, `test_notifications_api.py`, `test_models.py`, `test_api_diagnostics.py`).
+- Engineering documentation (`MULTI_TENANCY_SECURITY.md`, `RBAC_MATRIX.md`, `PROCUREMENT_WORKFLOW.md`, `TESTING_GUIDE.md`, `DEPLOYMENT_CHECKLIST.md`).
+
 ## [1.0.0] - 2026-12-07
 ### Added
 - Full-stack VendorBridge procurement & supplier management platform built with Flask, SQLAlchemy, Bootstrap 5, Chart.js, and ReportLab.
