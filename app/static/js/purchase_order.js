@@ -30,7 +30,7 @@
 
       const setTxt = function (id, val) {
         const el = document.getElementById(id);
-        if (el) el.textContent = val.toFixed(2);
+        if (el) el.textContent = (Number.isFinite(val) ? val : 0).toFixed(2);
       };
       setTxt('poSubtotalPreview', subtotal);
       setTxt('poTaxPreview', tax);
