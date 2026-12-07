@@ -1,4 +1,7 @@
-/* VendorBridge — Purchase Order Line Builder & Financial Calculator */
+/**
+ * VendorBridge — Purchase Order Line Builder & Financial Calculator
+ * Computes subtotal, clamped discounts, tax, and grand total live in browser.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('purchaseOrderForm');
