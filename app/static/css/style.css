@@ -356,3 +356,13 @@ a:hover {
   outline: 2px solid var(--vb-primary);
   outline-offset: 2px;
 }
+
+/* High-Contrast Workflow Status Badges */
+.vb-badge-approved, .vb-badge-received, .vb-badge-selected {
+  background-color: #e6f4ee;
+  color: #14533d;
+}
+.vb-badge-rejected, .vb-badge-cancelled, .vb-badge-issue_reported {
+  background-color: #fbeae8;
+  color: #8b1e16;
+}
