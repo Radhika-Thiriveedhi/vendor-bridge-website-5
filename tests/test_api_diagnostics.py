@@ -80,3 +80,13 @@ def test_deliveries_api_list_role_scoping(client, app, seeded_env):
 
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert client.get("/deliveries/api/list").get_json() == []
+
+
+def test_ratings_api_summary_for_procurement_team(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    res = client.get("/ratings/api/summary")
+    assert res.status_code == 200
+    assert res.get_json()["total_reviews"] == 0
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/ratings/api/summary").status_code == 403
