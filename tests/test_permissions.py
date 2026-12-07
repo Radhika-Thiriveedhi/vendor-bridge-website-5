@@ -102,3 +102,19 @@ def test_permissions_membership_and_vendor_profile_access(app, seeded_env):
         assert is_business_member(seeded_env["admin"], seeded_env["biz_b"].id) is True
         assert can_access_vendor_profile(seeded_env["v1"], seeded_env["owner_b"]) is True
         assert can_access_vendor_profile(seeded_env["v1"], seeded_env["v2_user"]) is False
+
+
+def test_role_decorators_redirect_anonymous_and_forbid_wrong_role(client, seeded_env):
+    # Anonymous redirects to login
+    assert client.get("/admin/users").status_code == 302
+    assert client.get("/business/members/").status_code == 302
+    assert client.get("/quotations/received").status_code == 302
+
+    # Vendor cannot access buyer procurement routes
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get("/vendors/add").status_code == 403
+    assert client.get("/rfqs/create").status_code == 403
+
+    # Manager cannot access vendor-only received RFQ portal
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    assert client.get("/quotations/received").status_code == 403
