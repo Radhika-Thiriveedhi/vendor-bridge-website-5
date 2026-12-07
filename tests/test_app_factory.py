@@ -13,3 +13,14 @@ def test_config_classes_and_jinja_filters(app):
     assert app.jinja_env.filters["currency"](1000.0, "USD") == "$1,000.00"
     assert app.jinja_env.filters["status_label"]("pending_approval") == "Pending Approval"
     assert app.jinja_env.filters["truncate_text"]("VendorBridge Platform", 10) == "VendorB..."
+
+
+def test_security_response_headers_and_cookie_flags(client):
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("X-Frame-Options") == "SAMEORIGIN"
+    assert res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert "geolocation=()" in (res.headers.get("Permissions-Policy") or "")
+    assert Config.SESSION_COOKIE_HTTPONLY is True
+    assert Config.SESSION_COOKIE_SAMESITE == "Lax"
