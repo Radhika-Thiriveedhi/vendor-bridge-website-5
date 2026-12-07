@@ -14,3 +14,13 @@ def test_public_api_stats_diagnostics(client, seeded_env):
     assert data["active_businesses"] >= 2
     assert data["active_vendors"] >= 3
     assert "total_rfqs" in data and "total_purchase_orders" in data
+
+
+def test_categories_api_list_business_scoping(client, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    res_a = client.get("/categories/api/list")
+    assert res_a.status_code == 200
+    assert any(c["slug"] == "raw-materials" for c in res_a.get_json())
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get("/categories/api/list").get_json() == []
