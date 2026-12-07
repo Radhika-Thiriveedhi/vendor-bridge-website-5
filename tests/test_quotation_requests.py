@@ -114,3 +114,19 @@ def test_vendor_cannot_create_or_close_buyer_rfq(client, app, seeded_env):
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get("/rfqs/create").status_code == 403
     assert client.post(f"/rfqs/{rfq_id}/close").status_code == 403
+
+
+def test_rfq_is_vendor_invited_and_status_helpers(app, seeded_env):
+    from app.services.quotation_service import close_quotation_request, create_quotation_request
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "Invite Check RFQ", "deadline": date.today() + timedelta(days=4)},
+            [{"item_name": "Bearing", "quantity": 4}],
+            [seeded_env["v1"].id],
+        )
+        assert rfq.is_vendor_invited(seeded_env["v1"].id) is True
+        assert rfq.is_vendor_invited(seeded_env["v3"].id) is False
+        close_quotation_request(rfq, seeded_env["manager_a"].id)
+        assert rfq.status == "closed"
