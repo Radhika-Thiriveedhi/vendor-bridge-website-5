@@ -30,3 +30,8 @@ python scripts/verify_platform.py
 1. Branch from `main` using descriptive prefixes (`feat/`, `fix/`, `test/`, `docs/`, `style/`, `ci/`).
 2. Keep commits focused with Conventional Commit subjects.
 3. Run `python scripts/check_quality.py` before pushing.
+
+## Additional References
+- [Multi-Tenancy Security](docs/MULTI_TENANCY_SECURITY.md)
+- [RBAC Matrix](docs/RBAC_MATRIX.md)
+- [Testing Guide](docs/TESTING_GUIDE.md)
