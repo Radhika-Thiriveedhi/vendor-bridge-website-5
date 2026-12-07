@@ -167,3 +167,20 @@ def test_comparison_json_api_structure_and_isolation(client, app, seeded_env):
     assert data["savings_vs_highest"] == 80.0
     assert len(data["quotes"]) == 2
     assert all(q["is_eligible"] for q in data["quotes"])
+
+
+def test_comparison_api_denies_foreign_business_and_vendor(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "Private Compare", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Fuse", "quantity": 5}],
+            [seeded_env["v1"].id],
+        )
+        rfq_id = rfq.id
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get(f"/quotations/compare/{rfq_id}/api").status_code == 403
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get(f"/quotations/compare/{rfq_id}/api").status_code == 403
