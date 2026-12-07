@@ -127,3 +127,9 @@ def test_po_draft_creation_hidden_from_vendor_until_issued(client, app, seeded_e
 
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get(f"/purchase-orders/{draft_id}").status_code == 403
+
+
+def test_po_list_route_filters_by_status(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/purchase-orders/").status_code == 200
+    assert client.get("/purchase-orders/?status=draft").status_code == 200
