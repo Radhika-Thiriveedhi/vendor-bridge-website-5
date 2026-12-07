@@ -22,7 +22,7 @@ window.VBCharts = (function () {
         labels: labels.length ? labels : ['No Data'],
         datasets: [{
           label: 'Procurement Spend',
-          data: values.length ? values : [0],
+          data: values && values.length ? _toSafeSeries(values) : [0],
           borderColor: '#b84a27',
           backgroundColor: 'rgba(184, 74, 39, 0.14)',
           borderWidth: 2.5,
@@ -49,7 +49,7 @@ window.VBCharts = (function () {
         labels: labels.length ? labels : ['No Data'],
         datasets: [{
           label: labelText || 'Spend',
-          data: values.length ? values : [0],
+          data: values && values.length ? _toSafeSeries(values) : [0],
           backgroundColor: labels.map(function (_, i) { return PALETTE[i % PALETTE.length]; }),
           borderRadius: 6
         }]
