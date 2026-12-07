@@ -17,3 +17,17 @@ def test_dashboard_redirects_and_renders_for_every_role(client, seeded_env):
 
     login_as(client, seeded_env["admin"].email, seeded_env["password"])
     assert client.get("/dashboard/admin").status_code == 200
+
+
+def test_dashboard_root_redirect_routes_by_role(client, seeded_env):
+    expected = [
+        ("owner_a", "/dashboard/owner"),
+        ("manager_a", "/dashboard/manager"),
+        ("v1_user", "/dashboard/vendor"),
+        ("admin", "/dashboard/admin"),
+    ]
+    for user_key, target in expected:
+        login_as(client, seeded_env[user_key].email, seeded_env["password"])
+        redir = client.get("/dashboard/", follow_redirects=False)
+        assert redir.status_code == 302
+        assert target in (redir.headers.get("Location") or "")
