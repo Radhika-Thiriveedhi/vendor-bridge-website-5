@@ -2,7 +2,6 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11-b84a27.svg)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0-1c1917.svg)](https://flask.palletsprojects.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-1f6f54.svg)](LICENSE)
 [![CI](https://github.com/Radhika-Thiriveedhi/vendor-bridge-website-5/actions/workflows/ci.yml/badge.svg)](https://github.com/Radhika-Thiriveedhi/vendor-bridge-website-5/actions/workflows/ci.yml)
 
 **VendorBridge** is a full-stack multi-tenant procurement and supplier operations web application built with **Python, Flask, SQLAlchemy, Bootstrap 5, Chart.js, and ReportLab**. It connects buyer organizations, purchase managers, suppliers, and platform administrators across the complete procure-to-pay lifecycle.
