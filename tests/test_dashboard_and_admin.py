@@ -48,3 +48,19 @@ def test_admin_summary_json_counters_accurate(client, seeded_env):
     assert data["users"] >= 7
     assert data["businesses"] >= 2
     assert data["vendors"] >= 3
+
+
+def test_dashboard_api_charts_returns_json_keys_for_roles(client, seeded_env):
+    for role_key in ("owner_a", "manager_a", "v1_user"):
+        login_as(client, seeded_env[role_key].email, seeded_env["password"])
+        res = client.get("/dashboard/api/charts")
+        assert res.status_code == 200
+        body = res.get_json()
+        assert "monthly_labels" in body and "vendor_names" in body
+
+
+def test_dashboard_api_charts_admin_returns_empty_arrays(client, seeded_env):
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    res = client.get("/dashboard/api/charts")
+    assert res.status_code == 200
+    assert res.get_json()["monthly_labels"] == []
