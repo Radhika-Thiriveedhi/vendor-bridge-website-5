@@ -62,3 +62,20 @@ def test_create_rfq_deduplicates_vendors_and_generates_code(app, seeded_env):
         )
         assert rfq.request_number.startswith("RFQ-")
         assert rfq.invited_vendors.count() == 2
+
+
+def test_rfq_requires_valid_items_and_vendors(app, seeded_env):
+    import pytest
+    from app.services.quotation_service import create_quotation_request
+
+    with app.app_context():
+        with pytest.raises(ValueError, match="requested product or item"):
+            create_quotation_request(
+                seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+                {"title": "Bad"}, [], [seeded_env["v1"].id],
+            )
+        with pytest.raises(ValueError, match="at least one vendor"):
+            create_quotation_request(
+                seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+                {"title": "Bad"}, [{"item_name": "Gear", "quantity": 1}], [],
+            )
