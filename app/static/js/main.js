@@ -5,7 +5,8 @@
     const sidebar = document.getElementById('appSidebar');
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener('click', function () {
-        sidebar.classList.toggle('open');
+        const isOpen = sidebar.classList.toggle('open');
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       });
     }
 
