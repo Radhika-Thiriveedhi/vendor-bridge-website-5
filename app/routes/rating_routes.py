@@ -1,6 +1,6 @@
 """Vendor performance rating and feedback history routes."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
@@ -88,3 +88,13 @@ def vendor_ratings(vendor_id):
         query = query.filter_by(business_id=business.id)
     ratings = query.order_by(VendorRating.created_at.desc()).all()
     return render_template("ratings/rating_history.html", ratings=ratings, vendor=vendor)
+
+
+@bp.route("/api/summary")
+@procurement_team_required
+def api_summary():
+    """Return JSON vendor evaluation count and average score for the current business."""
+    business = get_current_business()
+    reviews = VendorRating.query.filter_by(business_id=business.id).all()
+    avg_score = round(sum(rev.rating for rev in reviews) / len(reviews), 2) if reviews else 0.0
+    return jsonify({"business_id": business.id, "total_reviews": len(reviews), "average_rating": avg_score})
