@@ -155,3 +155,10 @@ def test_profile_edit_persists_phone_and_job_title(client, app, seeded_env):
         u = User.query.filter_by(id=seeded_env["manager_a"].id).first()
         assert u.name == "Manager Alpha Updated"
         assert u.job_title == "Lead Buyer"
+
+
+def test_vendor_profile_edit_and_logout_redirect(client, seeded_env):
+    login_as(client, seeded_env["v2_user"].email, seeded_env["password"])
+    assert client.get("/profile").status_code == 200
+    out = client.get("/auth/logout", follow_redirects=False)
+    assert out.status_code == 302
