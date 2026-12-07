@@ -90,3 +90,13 @@ def test_performance_service_clamps_scores_and_isolates_business(app, seeded_env
         metrics_b = get_vendor_performance_metrics(seeded_env["v1"], business_id=seeded_env["biz_b"].id)
         assert metrics_a["rating_count"] == 1
         assert metrics_b["rating_count"] == 0
+
+
+def test_vendor_metrics_fulfillment_and_on_time_calculation(app, seeded_env):
+    from app.services.performance_service import get_vendor_performance_metrics
+
+    with app.app_context():
+        metrics = get_vendor_performance_metrics(seeded_env["v2"])
+        assert metrics["rating_count"] == 0
+        assert metrics["on_time_rate"] == 100.0
+        assert metrics["fulfillment_rate"] == 0.0
