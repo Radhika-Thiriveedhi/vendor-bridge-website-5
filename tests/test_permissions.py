@@ -93,3 +93,12 @@ def test_permissions_order_and_delivery_isolation(app, seeded_env):
         assert can_view_delivery(dlv, seeded_env["manager_a"]) is True
         assert can_view_delivery(dlv, seeded_env["v1_user"]) is True
         assert can_view_delivery(dlv, seeded_env["owner_b"]) is False
+
+
+def test_permissions_membership_and_vendor_profile_access(app, seeded_env):
+    with app.app_context():
+        assert is_business_member(seeded_env["owner_a"], seeded_env["biz_a"].id) is True
+        assert is_business_member(seeded_env["owner_a"], seeded_env["biz_b"].id) is False
+        assert is_business_member(seeded_env["admin"], seeded_env["biz_b"].id) is True
+        assert can_access_vendor_profile(seeded_env["v1"], seeded_env["owner_b"]) is True
+        assert can_access_vendor_profile(seeded_env["v1"], seeded_env["v2_user"]) is False
