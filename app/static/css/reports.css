@@ -29,3 +29,7 @@
     display: none !important;
   }
 }
+
+.vb-report-highlight h4, .vb-report-highlight h5 {
+  color: var(--vb-espresso);
+}
