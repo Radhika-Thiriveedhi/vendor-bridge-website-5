@@ -46,3 +46,27 @@ def test_business_b_cannot_edit_business_a_product(client, seeded_env):
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     resp = client.get(f"/products/{seeded_env['prod_a1'].id}/edit")
     assert resp.status_code == 403
+
+
+def test_product_edit_toggle_and_api_list(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    pid = seeded_env["prod_a1"].id
+    edit_resp = client.post(
+        f"/products/{pid}/edit",
+        data={
+            "name": "Stainless Steel Bolts",
+            "sku": "SKU-A1-SS",
+            "category_id": seeded_env["cat_a"].id,
+            "vendor_id": seeded_env["v1"].id,
+            "unit_of_measure": "box",
+            "reference_price": "28.50",
+            "is_active": "y",
+        },
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    assert b"Stainless Steel Bolts" in edit_resp.data
+
+    assert client.post(f"/products/{pid}/toggle", follow_redirects=True).status_code == 200
+    with app.app_context():
+        assert Product.query.filter_by(id=pid).first().is_active is False
