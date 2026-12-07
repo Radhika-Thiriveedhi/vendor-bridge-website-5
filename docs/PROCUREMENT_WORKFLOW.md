@@ -6,3 +6,8 @@ RFQ (open) -> Vendor Bids (submitted) -> Comparison Matrix (awarded/selected)
     -> Delivery Dispatch (dispatched -> in_transit -> received / issue_reported)
     -> PO Closure (partially_received -> closed) -> Vendor Rating (1..5 stars)
 ```
+
+## Comparison Matrix Scoring Weights
+- **Commercial Price**: 55% weighted against lowest eligible total.
+- **Delivery Lead Time**: 25% weighted against fastest eligible quote days.
+- **Vendor Rating History**: 20% weighted from verified supplier scorecards (defaulting to neutral `3.2/5` for unrated vendors).
