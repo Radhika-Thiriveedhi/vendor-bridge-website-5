@@ -50,3 +50,10 @@
   z-index: 2;
   background-color: #faf8f3;
 }
+
+.vb-quote-summary-card {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.vb-quote-summary-card:hover {
+  box-shadow: var(--vb-shadow-sm);
+}
