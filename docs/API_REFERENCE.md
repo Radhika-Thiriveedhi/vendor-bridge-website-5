@@ -12,3 +12,7 @@
 | `/reports/export/<type>/<fmt>` | `GET` | Owner / Manager | CSV or PDF report export (`spending`, `vendor`, `quotation`, `delivery`) |
 | `/notifications/count` | `GET` | Authenticated | Live unread notification badge count |
 | `/admin/api/summary` | `GET` | Admin | Platform-wide user, business, vendor, and order counts |
+| `/api/stats` | `GET` | Public | Live aggregate platform business, vendor, RFQ, and PO counts |
+| `/categories/api/list` | `GET` | Authenticated | Product categories scoped to active business |
+| `/rfqs/api/list` | `GET` | Buyer / Invited Vendor | Role-scoped quotation requests JSON |
+| `/purchase-orders/api/list` | `GET` | Buyer / Vendor / Admin | Purchase Orders list hiding internal drafts from vendors |
