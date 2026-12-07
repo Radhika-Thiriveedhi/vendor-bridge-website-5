@@ -47,3 +47,7 @@
   background: var(--vb-sage);
   border-radius: 999px;
 }
+
+.vb-vendor-card:focus-within {
+  border-color: var(--vb-primary);
+}
