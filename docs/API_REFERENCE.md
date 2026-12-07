@@ -21,3 +21,5 @@
 | `/business/api/members` | `GET` | Business Owner | Team member roster JSON |
 
 > All authenticated endpoints strictly isolate data per active buyer business or explicitly assigned vendor.
+
+> Contributors verify endpoint access boundaries via `tests/test_api_diagnostics.py`.
