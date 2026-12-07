@@ -121,3 +121,9 @@ def test_rfq_close_and_admin_user_business_toggles(client, app, seeded_env):
     with app.app_context():
         u3 = User.query.filter_by(id=seeded_env["v3_user"].id).first()
         assert u3.is_active is False
+
+
+def test_upload_route_rejects_anonymous_and_missing_paths(client, seeded_env):
+    assert client.get("/uploads/vendor_documents/nonexistent.pdf").status_code == 302
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/uploads/vendor_documents/nonexistent.pdf").status_code == 404
