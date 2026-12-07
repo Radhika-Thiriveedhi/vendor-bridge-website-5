@@ -127,3 +127,9 @@ def test_upload_route_rejects_anonymous_and_missing_paths(client, seeded_env):
     assert client.get("/uploads/vendor_documents/nonexistent.pdf").status_code == 302
     login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
     assert client.get("/uploads/vendor_documents/nonexistent.pdf").status_code == 404
+
+
+def test_resolve_upload_path_rejects_empty_and_escape_attempts(app):
+    with app.app_context():
+        assert resolve_upload_path("") is None
+        assert resolve_upload_path("../../../etc/passwd") is None
