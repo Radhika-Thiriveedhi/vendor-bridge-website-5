@@ -112,3 +112,8 @@ def test_product_details_and_cross_tenant_view_guard(client, seeded_env):
 
     login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
     assert client.get(f"/products/{pid}").status_code == 403
+
+
+def test_product_missing_id_returns_404(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/products/999999").status_code == 404
