@@ -43,3 +43,17 @@
   border: 2px solid var(--vb-primary);
   background: #fff9f6;
 }
+
+.vb-compare-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #faf8f3;
+}
+
+.vb-quote-summary-card {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.vb-quote-summary-card:hover {
+  box-shadow: var(--vb-shadow-sm);
+}
