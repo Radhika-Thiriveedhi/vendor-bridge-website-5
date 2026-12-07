@@ -137,3 +137,9 @@ def test_vendor_add_contact_route(client, seeded_env):
     )
     assert resp.status_code == 200
     assert b"Meera Nair" in resp.data
+
+
+def test_vendor_missing_id_returns_404(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    assert client.get("/vendors/999999").status_code == 404
+    assert client.get("/vendors/999999/performance").status_code == 404
