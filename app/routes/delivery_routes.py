@@ -1,7 +1,7 @@
 """Delivery tracking, vendor dispatch updates, and buyer goods receiving routes."""
 
 from datetime import date
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
@@ -167,3 +167,39 @@ def receive_items(delivery_id):
         return redirect(url_for("deliveries.delivery_details", delivery_id=delivery.id))
 
     return render_template("deliveries/received_items.html", delivery=delivery, form=form)
+
+
+@bp.route("/api/list")
+@login_required
+def api_list():
+    """Return JSON list of shipments scoped strictly to buyer business or assigned vendor."""
+    if current_user.role in ("business_owner", "purchase_manager"):
+        business = get_current_business()
+        rows = (
+            Delivery.query.filter_by(business_id=business.id)
+            .order_by(Delivery.created_at.desc())
+            .all()
+            if business
+            else []
+        )
+    elif current_user.role == "vendor" and current_user.vendor_profile:
+        rows = (
+            Delivery.query.filter_by(vendor_id=current_user.vendor_profile.id)
+            .order_by(Delivery.created_at.desc())
+            .all()
+        )
+    elif current_user.role == "admin":
+        rows = Delivery.query.order_by(Delivery.created_at.desc()).all()
+    else:
+        abort(403)
+
+    return jsonify([
+        {
+            "id": d.id,
+            "delivery_number": d.delivery_number,
+            "status": d.status,
+            "carrier_name": d.carrier_name,
+            "has_discrepancies": d.has_discrepancies,
+        }
+        for d in rows
+    ])
