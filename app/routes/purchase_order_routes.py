@@ -1,7 +1,7 @@
 """Purchase Order CRUD, approval workflow, printable view, and PDF download routes."""
 
 from datetime import date, timedelta
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
@@ -309,3 +309,41 @@ def order_pdf(order_id):
         mimetype="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{order.order_number}.pdf"'},
     )
+
+
+@bp.route("/api/list")
+@login_required
+def api_list():
+    """Return accessible Purchase Orders as JSON with status and fulfillment percentage."""
+    if current_user.role in ("business_owner", "purchase_manager"):
+        business = get_current_business()
+        orders = (
+            PurchaseOrder.query.filter_by(business_id=business.id)
+            .order_by(PurchaseOrder.created_at.desc())
+            .all()
+            if business
+            else []
+        )
+    elif current_user.role == "vendor" and current_user.vendor_profile:
+        orders = (
+            PurchaseOrder.query.filter_by(vendor_id=current_user.vendor_profile.id)
+            .filter(PurchaseOrder.status != "draft")
+            .order_by(PurchaseOrder.created_at.desc())
+            .all()
+        )
+    elif current_user.role == "admin":
+        orders = PurchaseOrder.query.order_by(PurchaseOrder.created_at.desc()).all()
+    else:
+        abort(403)
+
+    return jsonify([
+        {
+            "id": o.id,
+            "order_number": o.order_number,
+            "title": o.title,
+            "status": o.status,
+            "total_amount": o.total_amount,
+            "fulfillment_percentage": o.fulfillment_percentage,
+        }
+        for o in orders
+    ])
