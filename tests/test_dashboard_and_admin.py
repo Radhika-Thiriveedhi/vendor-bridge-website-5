@@ -57,3 +57,10 @@ def test_dashboard_api_charts_returns_json_keys_for_roles(client, seeded_env):
         assert res.status_code == 200
         body = res.get_json()
         assert "monthly_labels" in body and "vendor_names" in body
+
+
+def test_dashboard_api_charts_admin_returns_empty_arrays(client, seeded_env):
+    login_as(client, seeded_env["admin"].email, seeded_env["password"])
+    res = client.get("/dashboard/api/charts")
+    assert res.status_code == 200
+    assert res.get_json()["monthly_labels"] == []
