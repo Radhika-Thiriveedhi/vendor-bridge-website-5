@@ -71,3 +71,32 @@ def test_404_error_page_renders_cleanly(client):
     resp = client.get("/nonexistent-procurement-route")
     assert resp.status_code == 404
     assert b"Record Not Found" in resp.data
+
+
+def test_performance_service_clamps_scores_and_isolates_business(app, seeded_env):
+    from app.services.performance_service import get_vendor_performance_metrics, submit_vendor_rating
+
+    with app.app_context():
+        rev = submit_vendor_rating(
+            seeded_env["biz_a"].id, seeded_env["v1"], seeded_env["manager_a"],
+            quality_rating=9, delivery_rating=0, communication_rating=4,
+            feedback="Solid packaging",
+        )
+        assert rev.quality_rating == 5
+        assert rev.delivery_rating == 1
+        assert rev.rating == round((5 + 1 + 4) / 3.0, 2)
+
+        metrics_a = get_vendor_performance_metrics(seeded_env["v1"], business_id=seeded_env["biz_a"].id)
+        metrics_b = get_vendor_performance_metrics(seeded_env["v1"], business_id=seeded_env["biz_b"].id)
+        assert metrics_a["rating_count"] == 1
+        assert metrics_b["rating_count"] == 0
+
+
+def test_vendor_metrics_fulfillment_and_on_time_calculation(app, seeded_env):
+    from app.services.performance_service import get_vendor_performance_metrics
+
+    with app.app_context():
+        metrics = get_vendor_performance_metrics(seeded_env["v2"])
+        assert metrics["rating_count"] == 0
+        assert metrics["on_time_rate"] == 100.0
+        assert metrics["fulfillment_rate"] == 0.0
