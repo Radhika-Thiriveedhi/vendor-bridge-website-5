@@ -229,18 +229,25 @@ def update_purchase_order(po: PurchaseOrder, items_data: list[dict], header_data
     return po
 
 
+PO_ALLOWED_TRANSITIONS = {
+    "draft": {"pending_approval", "approved", "cancelled"},
+    "pending_approval": {"approved", "rejected", "cancelled"},
+    "approved": {"sent", "cancelled"},
+    "rejected": {"pending_approval", "cancelled"},
+    "sent": {"partially_received", "received", "closed", "cancelled"},
+    "partially_received": {"received", "closed"},
+    "received": {"closed"},
+}
+
+
+def is_valid_po_transition(current_status: str, target_status: str) -> bool:
+    """Return True if a Purchase Order can legally transition to target_status."""
+    return target_status in PO_ALLOWED_TRANSITIONS.get(current_status, set())
+
+
 def transition_purchase_order_status(po: PurchaseOrder, target_status: str, actor_user, notes: str | None = None) -> PurchaseOrder:
     """Apply validated PO workflow state transitions and emit notifications."""
-    allowed_transitions = {
-        "draft": {"pending_approval", "approved", "cancelled"},
-        "pending_approval": {"approved", "rejected", "cancelled"},
-        "approved": {"sent", "cancelled"},
-        "rejected": {"pending_approval", "cancelled"},
-        "sent": {"partially_received", "received", "closed", "cancelled"},
-        "partially_received": {"received", "closed"},
-        "received": {"closed"},
-    }
-    if target_status not in allowed_transitions.get(po.status, set()):
+    if not is_valid_po_transition(po.status, target_status):
         raise ValueError(f"Cannot transition order from '{po.status}' to '{target_status}'.")
 
     po.status = target_status
