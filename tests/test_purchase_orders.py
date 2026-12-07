@@ -68,3 +68,29 @@ def test_po_transition_validation_matrix():
     assert is_valid_po_transition("pending_approval", "approved") is True
     assert is_valid_po_transition("draft", "closed") is False
     assert is_valid_po_transition("closed", "draft") is False
+
+
+def test_po_service_blocks_invalid_transition_and_non_editable_status(app, seeded_env):
+    import pytest
+    from app.services.purchase_order_service import (
+        create_purchase_order,
+        generate_purchase_order_pdf,
+        transition_purchase_order_status,
+        update_purchase_order,
+    )
+
+    with app.app_context():
+        po = create_purchase_order(
+            business_id=seeded_env["biz_a"].id,
+            created_by_user=seeded_env["owner_a"],
+            vendor_id=seeded_env["v1"].id,
+            items_data=[{"item_name": "Gearbox", "quantity": 2, "unit_price": 150.0}],
+            header_data={"title": "Locked PO", "status": "approved"},
+        )
+        with pytest.raises(ValueError, match="Cannot transition"):
+            transition_purchase_order_status(po, "draft", seeded_env["owner_a"])
+        with pytest.raises(ValueError, match="draft, pending, or rejected"):
+            update_purchase_order(po, [{"item_name": "Gearbox", "quantity": 1, "unit_price": 150.0}], {"title": "New"}, seeded_env["owner_a"])
+
+        pdf_data = generate_purchase_order_pdf(po, archive=False)
+        assert pdf_data.startswith(b"%PDF")
