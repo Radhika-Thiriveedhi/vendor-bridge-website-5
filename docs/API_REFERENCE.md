@@ -1,0 +1,14 @@
+# VendorBridge JSON & Export Endpoints
+
+| Endpoint | Method | Access | Description |
+|---|---|---|---|
+| `/health` | `GET` | Public | Application readiness probe (`status: ok`) |
+| `/dashboard/api/charts` | `GET` | Authenticated | Role-scoped monthly spend & vendor spend chart data |
+| `/vendors/api/list` | `GET` | Owner / Manager | JSON directory of accessible vendors |
+| `/products/api/list` | `GET` | Authenticated | Active catalog products JSON for dynamic line builders |
+| `/quotations/compare/<request_id>/api` | `GET` | Owner / Manager | Structured side-by-side comparison scores and savings JSON |
+| `/purchase-orders/<order_id>/pdf` | `GET` | Authorized Parties | Downloadable formatted ReportLab PDF Purchase Order |
+| `/reports/api/summary` | `GET` | Owner / Manager | Procurement KPI, spend, savings, and delivery summary JSON |
+| `/reports/export/<type>/<fmt>` | `GET` | Owner / Manager | CSV or PDF report export (`spending`, `vendor`, `quotation`, `delivery`) |
+| `/notifications/count` | `GET` | Authenticated | Live unread notification badge count |
+| `/admin/api/summary` | `GET` | Admin | Platform-wide user, business, vendor, and order counts |
