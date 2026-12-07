@@ -47,3 +47,18 @@ def test_create_rfq_and_enforce_vendor_invitation_isolation(client, app, seeded_
     # Invited Vendor 1 CAN access the RFQ
     login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
     assert client.get(f"/rfqs/{rfq.id}").status_code == 200
+
+
+def test_create_rfq_deduplicates_vendors_and_generates_code(app, seeded_env):
+    from app.services.quotation_service import create_quotation_request
+
+    with app.app_context():
+        rfq = create_quotation_request(
+            business_id=seeded_env["biz_a"].id,
+            created_by_id=seeded_env["manager_a"].id,
+            header_data={"title": "Dedup RFQ", "deadline": date.today() + timedelta(days=5)},
+            items_data=[{"item_name": "Bearing", "quantity": 10}],
+            vendor_ids=[seeded_env["v1"].id, seeded_env["v1"].id, seeded_env["v2"].id],
+        )
+        assert rfq.request_number.startswith("RFQ-")
+        assert rfq.invited_vendors.count() == 2
