@@ -52,6 +52,8 @@ class Config:
 
     DEFAULT_CURRENCY = "USD"
     APP_NAME = "VendorBridge"
+    APP_VERSION = "1.2.0"
+    DEFAULT_PAGE_SIZE = 25
 
 
 class DevelopmentConfig(Config):
