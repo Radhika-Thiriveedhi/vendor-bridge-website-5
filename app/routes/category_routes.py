@@ -1,6 +1,6 @@
 """Product category creation and management routes."""
 
-from flask import Blueprint, abort, flash, redirect, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
@@ -51,3 +51,17 @@ def delete_category(category_id):
         db.session.commit()
         flash("Category deleted.", "info")
     return redirect(url_for("products.product_list"))
+
+
+@bp.route("/api/list")
+@login_required
+def api_list():
+    """Return JSON list of product categories scoped to the current business."""
+    business = get_current_business()
+    if business:
+        cats = Category.query.filter_by(business_id=business.id).order_by(Category.name.asc()).all()
+    elif current_user.role == "admin":
+        cats = Category.query.order_by(Category.name.asc()).all()
+    else:
+        cats = []
+    return jsonify([{"id": c.id, "name": c.name, "slug": c.slug} for c in cats])
