@@ -168,3 +168,9 @@ def test_forgot_password_renders_form_on_get(client):
     res = client.get("/auth/forgot-password")
     assert res.status_code == 200
     assert b"Reset Password" in res.data or b"Password" in res.data
+
+
+def test_login_and_register_pages_render_on_get(client):
+    assert client.get("/auth/login").status_code == 200
+    assert client.get("/auth/register").status_code == 200
+    assert client.get("/auth/vendor-register").status_code == 200
