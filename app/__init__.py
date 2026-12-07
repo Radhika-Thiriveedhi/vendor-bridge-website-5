@@ -23,39 +23,39 @@ def _ensure_directories(app: Flask) -> None:
 def create_app(config_name: str | None = None) -> Flask:
     """Construct and configure the VendorBridge Flask application."""
     selected = config_name or os.environ.get("FLASK_CONFIG", "development")
-    app = Flask(
+    flask_app = Flask(
         __name__,
         template_folder="templates",
         static_folder="static",
         instance_relative_config=True,
     )
-    app.config.from_object(config_by_name.get(selected, config_by_name["default"]))
+    flask_app.config.from_object(config_by_name.get(selected, config_by_name["default"]))
 
-    _ensure_directories(app)
+    _ensure_directories(flask_app)
 
-    db.init_app(app)
-    login_manager.init_app(app)
-    csrf.init_app(app)
+    db.init_app(flask_app)
+    login_manager.init_app(flask_app)
+    csrf.init_app(flask_app)
 
     # Import models before table creation & blueprint wiring
-    import app.models  # noqa: F401
+    from app import models as _models  # noqa: F401
     from app.routes import register_blueprints
 
-    register_blueprints(app)
+    register_blueprints(flask_app)
 
-    @app.template_filter("currency")
+    @flask_app.template_filter("currency")
     def _currency_filter(amount, code="USD"):
         return format_currency(amount, code)
 
-    @app.template_filter("truncate_text")
+    @flask_app.template_filter("truncate_text")
     def _truncate_filter(text, max_len=80):
         return truncate_text(text, max_len)
 
-    @app.template_filter("status_label")
+    @flask_app.template_filter("status_label")
     def _status_label_filter(status):
         return (status or "").replace("_", " ").title()
 
-    @app.context_processor
+    @flask_app.context_processor
     def inject_globals():
         active_business = None
         unread_count = 0
@@ -68,27 +68,27 @@ def create_app(config_name: str | None = None) -> Flask:
             "current_year": datetime.now(timezone.utc).year,
         }
 
-    @app.after_request
+    @flask_app.after_request
     def apply_security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
 
-    @app.errorhandler(403)
+    @flask_app.errorhandler(403)
     def forbidden(_error):
         return render_template("errors/403.html"), 403
 
-    @app.errorhandler(404)
+    @flask_app.errorhandler(404)
     def not_found(_error):
         return render_template("errors/404.html"), 404
 
-    @app.errorhandler(500)
+    @flask_app.errorhandler(500)
     def server_error(_error):
         db.session.rollback()
         return render_template("errors/500.html"), 500
 
-    with app.app_context():
+    with flask_app.app_context():
         db.create_all()
 
-    return app
+    return flask_app
