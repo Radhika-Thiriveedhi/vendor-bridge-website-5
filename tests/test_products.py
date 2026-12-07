@@ -70,3 +70,13 @@ def test_product_edit_toggle_and_api_list(client, app, seeded_env):
     assert client.post(f"/products/{pid}/toggle", follow_redirects=True).status_code == 200
     with app.app_context():
         assert Product.query.filter_by(id=pid).first().is_active is False
+
+
+def test_products_api_list_scoped_to_business(client, seeded_env):
+    login_as(client, seeded_env["owner_a"].email, seeded_env["password"])
+    res_a = client.get("/products/api/list")
+    assert res_a.status_code == 200 and len(res_a.get_json()) >= 1
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    res_b = client.get("/products/api/list")
+    assert res_b.status_code == 200 and res_b.get_json() == []
