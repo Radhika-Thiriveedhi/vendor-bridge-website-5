@@ -1,14 +1,20 @@
 """Purchase Order creation, approval workflow, quotation conversion, and PDF generation."""
 
 from datetime import date, timedelta
-import io
-import os
-from flask import current_app
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+
+from app.utils.pdf_builder import (
+    VB_ESPRESSO,
+    VB_SAND,
+    VB_STONE_LINE,
+    VB_TERRACOTTA,
+    build_data_table_style,
+    create_pdf_canvas,
+    finalize_and_archive_pdf,
+    make_heading_style,
+)
 
 from extensions import db
 from app.models.product import Product
@@ -286,24 +292,10 @@ def transition_purchase_order_status(po: PurchaseOrder, target_status: str, acto
 
 def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> bytes:
     """Build a crisp printable PDF for a Purchase Order using ReportLab."""
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=16 * mm,
-        leftMargin=16 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-    )
-    styles = getSampleStyleSheet()
-    espresso = colors.HexColor("#1c1917")
-    terracotta = colors.HexColor("#b84a27")
-    sand = colors.HexColor("#f5f1ea")
-    stone_line = colors.HexColor("#d6cfc4")
-
-    title_style = ParagraphStyle("POTitle", parent=styles["Heading1"], textColor=espresso, fontSize=18, spaceAfter=4)
-    sub_style = ParagraphStyle("POSub", parent=styles["Normal"], textColor=terracotta, fontSize=10, spaceAfter=12)
-    normal = ParagraphStyle("PONorm", parent=styles["Normal"], textColor=espresso, fontSize=9.5, leading=13)
+    buffer, doc, _ = create_pdf_canvas((16, 16, 16, 16))
+    title_style = make_heading_style("POTitle", "Heading1", VB_ESPRESSO, 18, 4)
+    sub_style = make_heading_style("POSub", "Normal", VB_TERRACOTTA, 10, 12)
+    normal = make_heading_style("PONorm", "Normal", VB_ESPRESSO, 9.5, 0, leading=13)
 
     elements = [
         Paragraph(f"PURCHASE ORDER &mdash; {po.order_number}", title_style),
@@ -334,8 +326,8 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
     meta_table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), sand),
-                ("BOX", (0, 0), (-1, -1), 0.6, stone_line),
+                ("BACKGROUND", (0, 0), (-1, -1), VB_SAND),
+                ("BOX", (0, 0), (-1, -1), 0.6, VB_STONE_LINE),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 8),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
@@ -359,21 +351,7 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
         )
 
     item_table = Table(line_rows, colWidths=[10 * mm, 76 * mm, 18 * mm, 18 * mm, 28 * mm, 28 * mm])
-    item_table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), espresso),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("FONTSIZE", (0, 0), (-1, -1), 9),
-                ("ALIGN", (3, 1), (-1, -1), "RIGHT"),
-                ("GRID", (0, 0), (-1, -1), 0.5, stone_line),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, sand]),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ]
-        )
-    )
+    item_table.setStyle(build_data_table_style(font_size=9, pad=6, right_align_from_col=3))
     elements.extend([item_table, Spacer(1, 6 * mm)])
 
     summary_rows = [
@@ -389,9 +367,9 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
             [
                 ("ALIGN", (1, 0), (1, -1), "RIGHT"),
                 ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-                ("BACKGROUND", (0, -1), (-1, -1), terracotta),
+                ("BACKGROUND", (0, -1), (-1, -1), VB_TERRACOTTA),
                 ("TEXTCOLOR", (0, -1), (-1, -1), colors.white),
-                ("GRID", (0, 0), (-1, -1), 0.5, stone_line),
+                ("GRID", (0, 0), (-1, -1), 0.5, VB_STONE_LINE),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]
@@ -402,14 +380,4 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
     if po.notes:
         elements.extend([Spacer(1, 8 * mm), Paragraph(f"<b>Order Notes:</b> {po.notes}", normal)])
 
-    doc.build(elements)
-    pdf_bytes = buffer.getvalue()
-    buffer.close()
-
-    if archive and current_app:
-        export_dir = os.path.join(current_app.config["EXPORT_FOLDER"], "purchase_orders")
-        os.makedirs(export_dir, exist_ok=True)
-        with open(os.path.join(export_dir, f"{po.order_number}.pdf"), "wb") as fh:
-            fh.write(pdf_bytes)
-
-    return pdf_bytes
+    return finalize_and_archive_pdf(doc, buffer, elements, "purchase_orders", f"{po.order_number}.pdf", archive=archive)
