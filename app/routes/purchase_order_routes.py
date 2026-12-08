@@ -209,10 +209,8 @@ def edit_order(order_id):
     )
 
 
-@bp.route("/<int:order_id>/approve", methods=["POST"])
-@procurement_team_required
-def approve_order(order_id):
-    """Approve a draft or pending Purchase Order (Business Owner / Admin)."""
+def _apply_po_approval_decision(order_id: int, target_status: str, message_suffix: str, flash_category: str):
+    """Authorize and execute an owner approval or rejection transition on a Purchase Order."""
     order = db.session.get(PurchaseOrder, order_id)
     if not order:
         abort(404)
@@ -221,30 +219,25 @@ def approve_order(order_id):
         abort(403)
     notes = request.form.get("approval_notes", "")
     try:
-        transition_purchase_order_status(order, "approved", current_user, notes=notes)
-        flash(f"Purchase Order {order.order_number} approved.", "success")
+        transition_purchase_order_status(order, target_status, current_user, notes=notes)
+        flash(f"Purchase Order {order.order_number} {message_suffix}.", flash_category)
     except ValueError as exc:
         flash(str(exc), "warning")
     return redirect(url_for("purchase_orders.order_details", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/approve", methods=["POST"])
+@procurement_team_required
+def approve_order(order_id):
+    """Approve a draft or pending Purchase Order (Business Owner / Admin)."""
+    return _apply_po_approval_decision(order_id, "approved", "approved", "success")
 
 
 @bp.route("/<int:order_id>/reject", methods=["POST"])
 @procurement_team_required
 def reject_order(order_id):
     """Reject a pending Purchase Order with review notes."""
-    order = db.session.get(PurchaseOrder, order_id)
-    if not order:
-        abort(404)
-    ensure_business_record_access(order.business_id)
-    if not can_approve_purchase_order():
-        abort(403)
-    notes = request.form.get("approval_notes", "")
-    try:
-        transition_purchase_order_status(order, "rejected", current_user, notes=notes)
-        flash(f"Purchase Order {order.order_number} marked rejected.", "warning")
-    except ValueError as exc:
-        flash(str(exc), "warning")
-    return redirect(url_for("purchase_orders.order_details", order_id=order.id))
+    return _apply_po_approval_decision(order_id, "rejected", "marked rejected", "warning")
 
 
 @bp.route("/<int:order_id>/send", methods=["POST"])

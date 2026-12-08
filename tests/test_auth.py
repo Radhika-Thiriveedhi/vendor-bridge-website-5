@@ -4,21 +4,28 @@ from app.models import Business, User, Vendor
 from tests.conftest import login_as
 
 
+def _submit_registration(client, endpoint: str, extra_fields: dict):
+    payload = {
+        "city": "Pune",
+        "country": "India",
+        "password": "Password123!",
+        "confirm_password": "Password123!",
+        **extra_fields,
+    }
+    return client.post(endpoint, data=payload, follow_redirects=True)
+
+
 def test_business_registration_creates_owner_and_business(client, app):
-    resp = client.post(
+    resp = _submit_registration(
+        client,
         "/auth/register",
-        data={
+        {
             "name": "Priya Owner",
             "email": "priya@newco.example.com",
             "business_name": "NewCo Industries",
             "industry": "Packaging",
-            "city": "Pune",
-            "country": "India",
             "currency": "USD",
-            "password": "Password123!",
-            "confirm_password": "Password123!",
         },
-        follow_redirects=True,
     )
     assert resp.status_code == 200
     assert b"NewCo Industries" in resp.data
@@ -30,20 +37,17 @@ def test_business_registration_creates_owner_and_business(client, app):
 
 
 def test_vendor_registration_creates_pending_vendor(client, app):
-    resp = client.post(
+    resp = _submit_registration(
+        client,
         "/auth/vendor-register",
-        data={
+        {
             "name": "Rohan Supplier",
             "email": "rohan@supply.example.com",
             "business_name": "Rohan Packaging Co",
             "category_focus": "Cartons",
             "city": "Chennai",
-            "country": "India",
             "payment_terms": "Net 30",
-            "password": "Password123!",
-            "confirm_password": "Password123!",
         },
-        follow_redirects=True,
     )
     assert resp.status_code == 200
     assert b"Rohan Packaging Co" in resp.data
