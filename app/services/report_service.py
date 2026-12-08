@@ -5,11 +5,17 @@ import csv
 import io
 import os
 from flask import current_app
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Paragraph, Spacer, Table
+
+from app.utils.pdf_builder import (
+    VB_ESPRESSO,
+    VB_TERRACOTTA,
+    build_data_table_style,
+    create_pdf_canvas,
+    finalize_and_archive_pdf,
+    make_heading_style,
+)
 
 from app.models.delivery import Delivery
 from app.models.purchase_order import PurchaseOrder
@@ -196,24 +202,10 @@ def export_report_pdf(report_type: str, business_id: int, business_name: str, cu
     summary = get_procurement_reports(business_id, currency=currency)
     title, headers, rows = _build_report_rows(report_type, summary)
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=14 * mm,
-        leftMargin=14 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-    )
-    styles = getSampleStyleSheet()
-    espresso = colors.HexColor("#1c1917")
-    terracotta = colors.HexColor("#b84a27")
-    sand = colors.HexColor("#f5f1ea")
-    stone_line = colors.HexColor("#d6cfc4")
-
-    h_style = ParagraphStyle("RepTitle", parent=styles["Heading1"], textColor=espresso, fontSize=16, spaceAfter=4)
-    sub_style = ParagraphStyle("RepSub", parent=styles["Normal"], textColor=terracotta, fontSize=10, spaceAfter=10)
-    note_style = ParagraphStyle("RepNote", parent=styles["Normal"], textColor=espresso, fontSize=9.5, spaceAfter=8)
+    buffer, doc, _ = create_pdf_canvas((14, 14, 16, 16))
+    h_style = make_heading_style("RepTitle", "Heading1", VB_ESPRESSO, 16, 4)
+    sub_style = make_heading_style("RepSub", "Normal", VB_TERRACOTTA, 10, 10)
+    note_style = make_heading_style("RepNote", "Normal", VB_ESPRESSO, 9.5, 8)
 
     elements = [
         Paragraph(f"VendorBridge &mdash; {title}", h_style),
@@ -223,31 +215,9 @@ def export_report_pdf(report_type: str, business_id: int, business_name: str, cu
     table_data = [headers] + (rows if rows else [["No records available for the selected scope"] + [""] * (len(headers) - 1)])
     col_width = (182 * mm) / max(1, len(headers))
     tbl = Table(table_data, colWidths=[col_width] * len(headers))
-    tbl.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), espresso),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("FONTSIZE", (0, 0), (-1, -1), 8.5),
-                ("GRID", (0, 0), (-1, -1), 0.5, stone_line),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, sand]),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ]
-        )
-    )
+    tbl.setStyle(build_data_table_style(font_size=8.5, pad=5))
     elements.extend([tbl, Spacer(1, 6 * mm), Paragraph("Generated cleanly by VendorBridge Procurement Analytics.", note_style)])
-    doc.build(elements)
 
-    pdf_bytes = buffer.getvalue()
-    buffer.close()
     filename = f"vendorbridge_{report_type}_report_biz_{business_id}.pdf"
-
-    if current_app:
-        export_dir = os.path.join(current_app.config["EXPORT_FOLDER"], "reports")
-        os.makedirs(export_dir, exist_ok=True)
-        with open(os.path.join(export_dir, filename), "wb") as fh:
-            fh.write(pdf_bytes)
-
+    pdf_bytes = finalize_and_archive_pdf(doc, buffer, elements, "reports", filename, archive=True)
     return filename, pdf_bytes
