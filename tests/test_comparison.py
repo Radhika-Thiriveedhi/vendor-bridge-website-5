@@ -144,3 +144,43 @@ def test_comparison_breaks_price_tie_by_delivery_days(app, seeded_env):
         matrix = build_comparison_matrix(rfq)
         assert matrix["lowest_quotation"].id == q_fast.id
         assert matrix["best_value_quotation"].id == q_fast.id
+
+
+def test_comparison_json_api_structure_and_isolation(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "API Compare Tender", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Sensor", "quantity": 10}],
+            [seeded_env["v1"].id, seeded_env["v2"].id],
+        )
+        iid = rfq.items[0].id
+        submit_vendor_quotation(rfq, seeded_env["v1"], {iid: {"unit_price": 40.0}}, delivery_days=5)
+        submit_vendor_quotation(rfq, seeded_env["v2"], {iid: {"unit_price": 32.0}}, delivery_days=3)
+        rfq_id = rfq.id
+
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    api = client.get(f"/quotations/compare/{rfq_id}/api")
+    assert api.status_code == 200
+    data = api.get_json()
+    assert data["lowest_quotation_id"] is not None
+    assert data["savings_vs_highest"] == 80.0
+    assert len(data["quotes"]) == 2
+    assert all(q["is_eligible"] for q in data["quotes"])
+
+
+def test_comparison_api_denies_foreign_business_and_vendor(client, app, seeded_env):
+    with app.app_context():
+        rfq = create_quotation_request(
+            seeded_env["biz_a"].id, seeded_env["manager_a"].id,
+            {"title": "Private Compare", "deadline": date.today() + timedelta(days=5)},
+            [{"item_name": "Fuse", "quantity": 5}],
+            [seeded_env["v1"].id],
+        )
+        rfq_id = rfq.id
+
+    login_as(client, seeded_env["owner_b"].email, seeded_env["password"])
+    assert client.get(f"/quotations/compare/{rfq_id}/api").status_code == 403
+
+    login_as(client, seeded_env["v1_user"].email, seeded_env["password"])
+    assert client.get(f"/quotations/compare/{rfq_id}/api").status_code == 403

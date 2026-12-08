@@ -2,10 +2,11 @@
 
 from datetime import date
 from extensions import db
+from app.models.mixins import FinancialAmountsMixin
 from app.models.user import utc_now
 
 
-class PurchaseOrder(db.Model):
+class PurchaseOrder(FinancialAmountsMixin, db.Model):
     """Represents a formal business purchase order issued to a vendor."""
 
     __tablename__ = "purchase_orders"
@@ -23,12 +24,6 @@ class PurchaseOrder(db.Model):
     shipping_address = db.Column(db.Text, nullable=True)
     payment_terms = db.Column(db.String(100), nullable=True, default="Net 30")
     currency = db.Column(db.String(10), nullable=False, default="USD")
-    subtotal = db.Column(db.Float, nullable=False, default=0.0)
-    tax_rate = db.Column(db.Float, nullable=False, default=0.0)
-    tax_amount = db.Column(db.Float, nullable=False, default=0.0)
-    discount_amount = db.Column(db.Float, nullable=False, default=0.0)
-    shipping_cost = db.Column(db.Float, nullable=False, default=0.0)
-    total_amount = db.Column(db.Float, nullable=False, default=0.0)
     status = db.Column(db.String(30), nullable=False, default="draft", index=True)
     notes = db.Column(db.Text, nullable=True)
     approval_notes = db.Column(db.Text, nullable=True)

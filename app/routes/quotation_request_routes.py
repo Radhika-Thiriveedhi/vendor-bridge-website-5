@@ -1,18 +1,18 @@
 """Request for Quotation (RFQ) lifecycle routes."""
 
 from datetime import date, timedelta
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 from extensions import db
 from app.forms.quotation_forms import QuotationRequestForm
 from app.models.product import Product
-from app.models.quotation_request import QuotationRequest
+from app.models.quotation_request import QuotationRequest, QuotationRequestVendor
 from app.services.quotation_service import close_quotation_request, create_quotation_request
 from app.services.vendor_service import get_vendors_for_business
 from app.utils.decorators import procurement_team_required
-from app.utils.permissions import can_view_rfq, ensure_business_record_access, get_current_business
+from app.utils.permissions import can_view_rfq, ensure_business_record_access, get_current_business, query_role_scoped_records
 
 bp = Blueprint("rfq", __name__, url_prefix="/rfqs")
 
@@ -145,3 +145,29 @@ def close_request(request_id):
     close_quotation_request(rfq, current_user.id)
     flash(f"Quotation Request {rfq.request_number} has been closed.", "info")
     return redirect(url_for("rfq.request_details", request_id=rfq.id))
+
+
+@bp.route("/api/list")
+@login_required
+def api_list():
+    """Return JSON summary of RFQs scoped to buyer tenant or invited vendor."""
+    rows = query_role_scoped_records(
+        QuotationRequest,
+        vendor_filter_fn=lambda vp: (
+            QuotationRequest.query.join(QuotationRequestVendor)
+            .filter(QuotationRequestVendor.vendor_id == vp.id)
+            .order_by(QuotationRequest.created_at.desc())
+            .all()
+        ),
+    )
+
+    return jsonify([
+        {
+            "id": rfq.id,
+            "request_number": rfq.request_number,
+            "title": rfq.title,
+            "status": rfq.status,
+            "currency": rfq.currency,
+        }
+        for rfq in rows
+    ])

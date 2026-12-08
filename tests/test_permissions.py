@@ -5,14 +5,8 @@ from app.services.delivery_service import create_dispatch_for_order
 from app.services.purchase_order_service import create_purchase_order
 from app.services.quotation_service import create_quotation_request, submit_vendor_quotation
 from app.utils.permissions import (
-    can_access_vendor_profile,
-    can_approve_purchase_order,
-    can_edit_purchase_order,
-    can_view_delivery,
-    can_view_purchase_order,
-    can_view_quotation,
-    can_view_rfq,
-    is_business_member,
+    can_access_vendor_profile, can_approve_purchase_order, can_edit_purchase_order,
+    can_view_delivery, can_view_purchase_order, can_view_quotation, can_view_rfq, is_business_member,
 )
 from tests.conftest import login_as
 

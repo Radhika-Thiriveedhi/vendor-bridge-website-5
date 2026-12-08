@@ -1,14 +1,20 @@
 """Purchase Order creation, approval workflow, quotation conversion, and PDF generation."""
 
 from datetime import date, timedelta
-import io
-import os
-from flask import current_app
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+
+from app.utils.pdf_builder import (
+    VB_ESPRESSO,
+    VB_SAND,
+    VB_STONE_LINE,
+    VB_TERRACOTTA,
+    build_data_table_style,
+    create_pdf_canvas,
+    finalize_and_archive_pdf,
+    make_heading_style,
+)
 
 from extensions import db
 from app.models.product import Product
@@ -24,6 +30,57 @@ from app.utils.validators import safe_float
 def generate_order_number() -> str:
     """Generate unique Purchase Order number such as PO-2026-0001."""
     return _next_sequence_number(PurchaseOrder, "order_number", "PO")
+
+
+def _apply_po_items_and_totals(
+    po: PurchaseOrder,
+    items_data: list[dict],
+    header_data: dict,
+    default_tax_rate: float = 0.0,
+    default_discount: float = 0.0,
+    default_shipping: float = 0.0,
+    resolve_product: bool = False,
+) -> None:
+    """Populate PO line items and recompute subtotal, discount, tax, and grand total."""
+    subtotal = 0.0
+    for row in items_data:
+        product_id = row.get("product_id")
+        product = db.session.get(Product, int(product_id)) if (resolve_product and product_id) else None
+        item_name = (row.get("item_name") or (product.name if product else "")).strip()
+        if not item_name:
+            continue
+        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
+        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
+        line_total = round(qty * unit_price, 2)
+        subtotal += line_total
+        sku_val = (row.get("sku") or (product.sku if product else "") or "").strip() or None
+        uom_val = (row.get("unit_of_measure") or (product.unit_of_measure if product else "pcs")).strip()
+        db.session.add(
+            PurchaseOrderItem(
+                order_id=po.id,
+                product_id=product.id if (resolve_product and product) else row.get("product_id"),
+                item_name=item_name,
+                sku=sku_val,
+                unit_of_measure=uom_val,
+                quantity=qty,
+                unit_price=unit_price,
+                tax_percent=safe_float(row.get("tax_percent"), default=0.0, minimum=0.0),
+                line_total=line_total,
+            )
+        )
+
+    totals = calculate_financial_totals(
+        subtotal=subtotal,
+        tax_rate=safe_float(header_data.get("tax_rate"), default=default_tax_rate, minimum=0.0),
+        discount_amount=safe_float(header_data.get("discount_amount"), default=default_discount, minimum=0.0),
+        shipping_cost=safe_float(header_data.get("shipping_cost"), default=default_shipping, minimum=0.0),
+    )
+    po.subtotal = totals["subtotal"]
+    po.tax_rate = totals["tax_rate"]
+    po.tax_amount = totals["tax_amount"]
+    po.discount_amount = totals["discount_amount"]
+    po.shipping_cost = totals["shipping_cost"]
+    po.total_amount = totals["total_amount"]
 
 
 def create_purchase_order(
@@ -63,42 +120,7 @@ def create_purchase_order(
     db.session.add(po)
     db.session.flush()
 
-    subtotal = 0.0
-    for row in items_data:
-        product_id = row.get("product_id")
-        product = db.session.get(Product, int(product_id)) if product_id else None
-        item_name = (row.get("item_name") or (product.name if product else "")).strip()
-        if not item_name:
-            continue
-        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
-        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
-        line_total = round(qty * unit_price, 2)
-        subtotal += line_total
-        po_item = PurchaseOrderItem(
-            order_id=po.id,
-            product_id=product.id if product else None,
-            item_name=item_name,
-            sku=(row.get("sku") or (product.sku if product else "") or "").strip() or None,
-            unit_of_measure=(row.get("unit_of_measure") or (product.unit_of_measure if product else "pcs")).strip(),
-            quantity=qty,
-            unit_price=unit_price,
-            tax_percent=safe_float(row.get("tax_percent"), default=0.0, minimum=0.0),
-            line_total=line_total,
-        )
-        db.session.add(po_item)
-
-    totals = calculate_financial_totals(
-        subtotal=subtotal,
-        tax_rate=safe_float(header_data.get("tax_rate"), default=0.0, minimum=0.0),
-        discount_amount=safe_float(header_data.get("discount_amount"), default=0.0, minimum=0.0),
-        shipping_cost=safe_float(header_data.get("shipping_cost"), default=0.0, minimum=0.0),
-    )
-    po.subtotal = totals["subtotal"]
-    po.tax_rate = totals["tax_rate"]
-    po.tax_amount = totals["tax_amount"]
-    po.discount_amount = totals["discount_amount"]
-    po.shipping_cost = totals["shipping_cost"]
-    po.total_amount = totals["total_amount"]
+    _apply_po_items_and_totals(po, items_data, header_data, resolve_product=True)
 
     if po.status == "pending_approval":
         notify_business_team(
@@ -179,40 +201,7 @@ def update_purchase_order(po: PurchaseOrder, items_data: list[dict], header_data
 
     po.items.clear()
     db.session.flush()
-    subtotal = 0.0
-    for row in items_data:
-        item_name = (row.get("item_name") or "").strip()
-        if not item_name:
-            continue
-        qty = safe_float(row.get("quantity"), default=1.0, minimum=0.01)
-        unit_price = safe_float(row.get("unit_price"), default=0.0, minimum=0.0)
-        line_total = round(qty * unit_price, 2)
-        subtotal += line_total
-        db.session.add(
-            PurchaseOrderItem(
-                order_id=po.id,
-                product_id=row.get("product_id"),
-                item_name=item_name,
-                sku=(row.get("sku") or "").strip() or None,
-                unit_of_measure=(row.get("unit_of_measure") or "pcs").strip(),
-                quantity=qty,
-                unit_price=unit_price,
-                line_total=line_total,
-            )
-        )
-
-    totals = calculate_financial_totals(
-        subtotal=subtotal,
-        tax_rate=safe_float(header_data.get("tax_rate"), default=po.tax_rate, minimum=0.0),
-        discount_amount=safe_float(header_data.get("discount_amount"), default=po.discount_amount, minimum=0.0),
-        shipping_cost=safe_float(header_data.get("shipping_cost"), default=po.shipping_cost, minimum=0.0),
-    )
-    po.subtotal = totals["subtotal"]
-    po.tax_rate = totals["tax_rate"]
-    po.tax_amount = totals["tax_amount"]
-    po.discount_amount = totals["discount_amount"]
-    po.shipping_cost = totals["shipping_cost"]
-    po.total_amount = totals["total_amount"]
+    _apply_po_items_and_totals(po, items_data, header_data, po.tax_rate, po.discount_amount, po.shipping_cost, resolve_product=False)
 
     if header_data.get("resubmit"):
         po.status = "pending_approval"
@@ -303,24 +292,10 @@ def transition_purchase_order_status(po: PurchaseOrder, target_status: str, acto
 
 def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> bytes:
     """Build a crisp printable PDF for a Purchase Order using ReportLab."""
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=16 * mm,
-        leftMargin=16 * mm,
-        topMargin=16 * mm,
-        bottomMargin=16 * mm,
-    )
-    styles = getSampleStyleSheet()
-    espresso = colors.HexColor("#1c1917")
-    terracotta = colors.HexColor("#b84a27")
-    sand = colors.HexColor("#f5f1ea")
-    stone_line = colors.HexColor("#d6cfc4")
-
-    title_style = ParagraphStyle("POTitle", parent=styles["Heading1"], textColor=espresso, fontSize=18, spaceAfter=4)
-    sub_style = ParagraphStyle("POSub", parent=styles["Normal"], textColor=terracotta, fontSize=10, spaceAfter=12)
-    normal = ParagraphStyle("PONorm", parent=styles["Normal"], textColor=espresso, fontSize=9.5, leading=13)
+    buffer, doc, _ = create_pdf_canvas((16, 16, 16, 16))
+    title_style = make_heading_style("POTitle", "Heading1", VB_ESPRESSO, 18, 4)
+    sub_style = make_heading_style("POSub", "Normal", VB_TERRACOTTA, 10, 12)
+    normal = make_heading_style("PONorm", "Normal", VB_ESPRESSO, 9.5, 0, leading=13)
 
     elements = [
         Paragraph(f"PURCHASE ORDER &mdash; {po.order_number}", title_style),
@@ -351,8 +326,8 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
     meta_table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), sand),
-                ("BOX", (0, 0), (-1, -1), 0.6, stone_line),
+                ("BACKGROUND", (0, 0), (-1, -1), VB_SAND),
+                ("BOX", (0, 0), (-1, -1), 0.6, VB_STONE_LINE),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 8),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
@@ -376,21 +351,7 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
         )
 
     item_table = Table(line_rows, colWidths=[10 * mm, 76 * mm, 18 * mm, 18 * mm, 28 * mm, 28 * mm])
-    item_table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), espresso),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-                ("FONTSIZE", (0, 0), (-1, -1), 9),
-                ("ALIGN", (3, 1), (-1, -1), "RIGHT"),
-                ("GRID", (0, 0), (-1, -1), 0.5, stone_line),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, sand]),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ]
-        )
-    )
+    item_table.setStyle(build_data_table_style(font_size=9, pad=6, right_align_from_col=3))
     elements.extend([item_table, Spacer(1, 6 * mm)])
 
     summary_rows = [
@@ -406,9 +367,9 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
             [
                 ("ALIGN", (1, 0), (1, -1), "RIGHT"),
                 ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-                ("BACKGROUND", (0, -1), (-1, -1), terracotta),
+                ("BACKGROUND", (0, -1), (-1, -1), VB_TERRACOTTA),
                 ("TEXTCOLOR", (0, -1), (-1, -1), colors.white),
-                ("GRID", (0, 0), (-1, -1), 0.5, stone_line),
+                ("GRID", (0, 0), (-1, -1), 0.5, VB_STONE_LINE),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]
@@ -419,14 +380,4 @@ def generate_purchase_order_pdf(po: PurchaseOrder, archive: bool = True) -> byte
     if po.notes:
         elements.extend([Spacer(1, 8 * mm), Paragraph(f"<b>Order Notes:</b> {po.notes}", normal)])
 
-    doc.build(elements)
-    pdf_bytes = buffer.getvalue()
-    buffer.close()
-
-    if archive and current_app:
-        export_dir = os.path.join(current_app.config["EXPORT_FOLDER"], "purchase_orders")
-        os.makedirs(export_dir, exist_ok=True)
-        with open(os.path.join(export_dir, f"{po.order_number}.pdf"), "wb") as fh:
-            fh.write(pdf_bytes)
-
-    return pdf_bytes
+    return finalize_and_archive_pdf(doc, buffer, elements, "purchase_orders", f"{po.order_number}.pdf", archive=archive)

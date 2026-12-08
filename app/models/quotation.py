@@ -1,10 +1,11 @@
 """Vendor quotation response header model."""
 
 from extensions import db
+from app.models.mixins import FinancialAmountsMixin
 from app.models.user import utc_now
 
 
-class Quotation(db.Model):
+class Quotation(FinancialAmountsMixin, db.Model):
     """Stores a vendor's price quotation submitted for a specific RFQ."""
 
     __tablename__ = "quotations"
@@ -17,12 +18,6 @@ class Quotation(db.Model):
     business_id = db.Column(db.Integer, db.ForeignKey("businesses.id"), nullable=False, index=True)
     vendor_id = db.Column(db.Integer, db.ForeignKey("vendors.id"), nullable=False, index=True)
     quotation_number = db.Column(db.String(40), unique=True, nullable=False, index=True)
-    subtotal = db.Column(db.Float, nullable=False, default=0.0)
-    tax_rate = db.Column(db.Float, nullable=False, default=0.0)
-    tax_amount = db.Column(db.Float, nullable=False, default=0.0)
-    discount_amount = db.Column(db.Float, nullable=False, default=0.0)
-    shipping_cost = db.Column(db.Float, nullable=False, default=0.0)
-    total_amount = db.Column(db.Float, nullable=False, default=0.0)
     delivery_days = db.Column(db.Integer, nullable=False, default=7)
     valid_until = db.Column(db.Date, nullable=True)
     payment_terms = db.Column(db.String(100), nullable=True, default="Net 30")

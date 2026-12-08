@@ -1,6 +1,6 @@
 """Business organization profile and settings routes."""
 
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, url_for
 from flask_login import current_user
 
 from extensions import db
@@ -61,3 +61,21 @@ def edit():
         return redirect(url_for("business.profile"))
 
     return render_template("business/edit_business.html", form=form, business=business)
+
+
+@bp.route("/api/members")
+@business_owner_required
+def api_members():
+    """Return business team roster as JSON strictly for the Business Owner."""
+    business = get_current_business()
+    members = BusinessMember.query.filter_by(business_id=business.id).order_by(BusinessMember.joined_at.desc()).all()
+    return jsonify([
+        {
+            "id": m.id,
+            "name": m.user.name if m.user else None,
+            "email": m.user.email if m.user else None,
+            "role": m.role,
+            "status": m.status,
+        }
+        for m in members
+    ])

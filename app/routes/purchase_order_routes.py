@@ -1,7 +1,7 @@
 """Purchase Order CRUD, approval workflow, printable view, and PDF download routes."""
 
 from datetime import date, timedelta
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import or_
 
@@ -22,9 +22,27 @@ from app.utils.permissions import (
     can_view_purchase_order,
     ensure_business_record_access,
     get_current_business,
+    query_role_scoped_records,
 )
 
 bp = Blueprint("purchase_orders", __name__, url_prefix="/purchase-orders")
+
+
+def _extract_po_header_data(form, extra: dict | None = None) -> dict:
+    """Build normalized header payload dict from PurchaseOrderForm."""
+    data = {
+        "title": form.title.data,
+        "expected_delivery_date": form.expected_delivery_date.data,
+        "payment_terms": form.payment_terms.data,
+        "shipping_address": form.shipping_address.data,
+        "tax_rate": form.tax_rate.data,
+        "discount_amount": form.discount_amount.data,
+        "shipping_cost": form.shipping_cost.data,
+        "notes": form.notes.data,
+    }
+    if extra:
+        data.update(extra)
+    return data
 
 
 def _parse_po_items_from_form(form_data) -> list[dict]:
@@ -111,18 +129,7 @@ def create_order():
                 created_by_user=current_user,
                 vendor_id=form.vendor_id.data,
                 items_data=items_data,
-                header_data={
-                    "title": form.title.data,
-                    "expected_delivery_date": form.expected_delivery_date.data,
-                    "payment_terms": form.payment_terms.data,
-                    "shipping_address": form.shipping_address.data,
-                    "tax_rate": form.tax_rate.data,
-                    "discount_amount": form.discount_amount.data,
-                    "shipping_cost": form.shipping_cost.data,
-                    "notes": form.notes.data,
-                    "currency": business.currency,
-                    "status": status_target,
-                },
+                header_data=_extract_po_header_data(form, {"currency": business.currency, "status": status_target}),
             )
             flash(f"Purchase Order {po.order_number} created ({po.status.replace('_', ' ')}).", "success")
             return redirect(url_for("purchase_orders.order_details", order_id=po.id))
@@ -188,17 +195,7 @@ def edit_order(order_id):
             update_purchase_order(
                 order,
                 items_data=items_data,
-                header_data={
-                    "title": form.title.data,
-                    "expected_delivery_date": form.expected_delivery_date.data,
-                    "payment_terms": form.payment_terms.data,
-                    "shipping_address": form.shipping_address.data,
-                    "tax_rate": form.tax_rate.data,
-                    "discount_amount": form.discount_amount.data,
-                    "shipping_cost": form.shipping_cost.data,
-                    "notes": form.notes.data,
-                    "resubmit": request.form.get("action_mode") == "submit",
-                },
+                header_data=_extract_po_header_data(form, {"resubmit": request.form.get("action_mode") == "submit"}),
                 actor_user=current_user,
             )
             flash(f"Purchase Order {order.order_number} updated.", "success")
@@ -212,10 +209,8 @@ def edit_order(order_id):
     )
 
 
-@bp.route("/<int:order_id>/approve", methods=["POST"])
-@procurement_team_required
-def approve_order(order_id):
-    """Approve a draft or pending Purchase Order (Business Owner / Admin)."""
+def _apply_po_approval_decision(order_id: int, target_status: str, message_suffix: str, flash_category: str):
+    """Authorize and execute an owner approval or rejection transition on a Purchase Order."""
     order = db.session.get(PurchaseOrder, order_id)
     if not order:
         abort(404)
@@ -224,30 +219,25 @@ def approve_order(order_id):
         abort(403)
     notes = request.form.get("approval_notes", "")
     try:
-        transition_purchase_order_status(order, "approved", current_user, notes=notes)
-        flash(f"Purchase Order {order.order_number} approved.", "success")
+        transition_purchase_order_status(order, target_status, current_user, notes=notes)
+        flash(f"Purchase Order {order.order_number} {message_suffix}.", flash_category)
     except ValueError as exc:
         flash(str(exc), "warning")
     return redirect(url_for("purchase_orders.order_details", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/approve", methods=["POST"])
+@procurement_team_required
+def approve_order(order_id):
+    """Approve a draft or pending Purchase Order (Business Owner / Admin)."""
+    return _apply_po_approval_decision(order_id, "approved", "approved", "success")
 
 
 @bp.route("/<int:order_id>/reject", methods=["POST"])
 @procurement_team_required
 def reject_order(order_id):
     """Reject a pending Purchase Order with review notes."""
-    order = db.session.get(PurchaseOrder, order_id)
-    if not order:
-        abort(404)
-    ensure_business_record_access(order.business_id)
-    if not can_approve_purchase_order():
-        abort(403)
-    notes = request.form.get("approval_notes", "")
-    try:
-        transition_purchase_order_status(order, "rejected", current_user, notes=notes)
-        flash(f"Purchase Order {order.order_number} marked rejected.", "warning")
-    except ValueError as exc:
-        flash(str(exc), "warning")
-    return redirect(url_for("purchase_orders.order_details", order_id=order.id))
+    return _apply_po_approval_decision(order_id, "rejected", "marked rejected", "warning")
 
 
 @bp.route("/<int:order_id>/send", methods=["POST"])
@@ -309,3 +299,22 @@ def order_pdf(order_id):
         mimetype="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{order.order_number}.pdf"'},
     )
+
+
+@bp.route("/api/list")
+@login_required
+def api_list():
+    """Return accessible Purchase Orders as JSON with status and fulfillment percentage."""
+    orders = query_role_scoped_records(PurchaseOrder, extra_vendor_clause=(PurchaseOrder.status != "draft"))
+
+    return jsonify([
+        {
+            "id": o.id,
+            "order_number": o.order_number,
+            "title": o.title,
+            "status": o.status,
+            "total_amount": o.total_amount,
+            "fulfillment_percentage": o.fulfillment_percentage,
+        }
+        for o in orders
+    ])

@@ -1,4 +1,7 @@
-/* VendorBridge — Purchase Order Line Builder & Financial Calculator */
+/**
+ * VendorBridge — Purchase Order Line Builder & Financial Calculator
+ * Computes subtotal, clamped discounts, tax, and grand total live in browser.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('purchaseOrderForm');
@@ -18,20 +21,9 @@
         if (lineSpan) lineSpan.textContent = line.toFixed(2);
       });
 
-      const taxRate = Math.max(0, parseFloat((form.querySelector('[name="tax_rate"]') || {}).value || '0') || 0);
-      const discount = Math.max(0, parseFloat((form.querySelector('[name="discount_amount"]') || {}).value || '0') || 0);
-      const shipping = Math.max(0, parseFloat((form.querySelector('[name="shipping_cost"]') || {}).value || '0') || 0);
-      const taxable = Math.max(0, subtotal - Math.min(subtotal, discount));
-      const tax = taxable * (taxRate / 100);
-      const grand = taxable + tax + shipping;
-
-      const setTxt = function (id, val) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val.toFixed(2);
-      };
-      setTxt('poSubtotalPreview', subtotal);
-      setTxt('poTaxPreview', tax);
-      setTxt('poGrandPreview', grand);
+      if (window.VBComputeFinancialSummary) {
+        window.VBComputeFinancialSummary(form, subtotal, { subtotal: 'poSubtotalPreview', tax: 'poTaxPreview', grand: 'poGrandPreview' });
+      }
     };
 
     const wireRow = function (row) {

@@ -51,6 +51,17 @@ def health():
     return jsonify({"status": "ok", "service": "VendorBridge"})
 
 
+@bp.route("/api/stats")
+def public_stats():
+    """Return non-sensitive aggregate platform activity counters as JSON."""
+    return jsonify({
+        "active_businesses": Business.query.filter_by(status="active").count(),
+        "active_vendors": Vendor.query.filter_by(status="active").count(),
+        "total_rfqs": QuotationRequest.query.count(),
+        "total_purchase_orders": PurchaseOrder.query.count(),
+    })
+
+
 @bp.route("/uploads/<path:filename>")
 @login_required
 def serve_upload(filename):

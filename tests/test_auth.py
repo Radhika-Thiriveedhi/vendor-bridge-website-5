@@ -4,21 +4,28 @@ from app.models import Business, User, Vendor
 from tests.conftest import login_as
 
 
+def _submit_registration(client, endpoint: str, extra_fields: dict):
+    payload = {
+        "city": "Pune",
+        "country": "India",
+        "password": "Password123!",
+        "confirm_password": "Password123!",
+        **extra_fields,
+    }
+    return client.post(endpoint, data=payload, follow_redirects=True)
+
+
 def test_business_registration_creates_owner_and_business(client, app):
-    resp = client.post(
+    resp = _submit_registration(
+        client,
         "/auth/register",
-        data={
+        {
             "name": "Priya Owner",
             "email": "priya@newco.example.com",
             "business_name": "NewCo Industries",
             "industry": "Packaging",
-            "city": "Pune",
-            "country": "India",
             "currency": "USD",
-            "password": "Password123!",
-            "confirm_password": "Password123!",
         },
-        follow_redirects=True,
     )
     assert resp.status_code == 200
     assert b"NewCo Industries" in resp.data
@@ -30,20 +37,17 @@ def test_business_registration_creates_owner_and_business(client, app):
 
 
 def test_vendor_registration_creates_pending_vendor(client, app):
-    resp = client.post(
+    resp = _submit_registration(
+        client,
         "/auth/vendor-register",
-        data={
+        {
             "name": "Rohan Supplier",
             "email": "rohan@supply.example.com",
             "business_name": "Rohan Packaging Co",
             "category_focus": "Cartons",
             "city": "Chennai",
-            "country": "India",
             "payment_terms": "Net 30",
-            "password": "Password123!",
-            "confirm_password": "Password123!",
         },
-        follow_redirects=True,
     )
     assert resp.status_code == 200
     assert b"Rohan Packaging Co" in resp.data
@@ -141,3 +145,36 @@ def test_forgot_password_unknown_email_handled_safely(client):
         follow_redirects=True,
     )
     assert resp.status_code in (200, 404)
+
+
+def test_profile_edit_persists_phone_and_job_title(client, app, seeded_env):
+    login_as(client, seeded_env["manager_a"].email, seeded_env["password"])
+    resp = client.post(
+        "/profile/edit",
+        data={"name": "Manager Alpha Updated", "phone": "+91 9876543210", "job_title": "Lead Buyer"},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    with app.app_context():
+        u = User.query.filter_by(id=seeded_env["manager_a"].id).first()
+        assert u.name == "Manager Alpha Updated"
+        assert u.job_title == "Lead Buyer"
+
+
+def test_vendor_profile_edit_and_logout_redirect(client, seeded_env):
+    login_as(client, seeded_env["v2_user"].email, seeded_env["password"])
+    assert client.get("/profile").status_code == 200
+    out = client.get("/auth/logout", follow_redirects=False)
+    assert out.status_code == 302
+
+
+def test_forgot_password_renders_form_on_get(client):
+    res = client.get("/auth/forgot-password")
+    assert res.status_code == 200
+    assert b"Reset Password" in res.data or b"Password" in res.data
+
+
+def test_login_and_register_pages_render_on_get(client):
+    assert client.get("/auth/login").status_code == 200
+    assert client.get("/auth/register").status_code == 200
+    assert client.get("/auth/vendor-register").status_code == 200

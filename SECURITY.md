@@ -11,3 +11,17 @@
 ## Reporting Vulnerabilities
 
 Please email `radhikathiriveedhi@gmail.com` with steps to reproduce.
+
+## Response Header Policy
+Every response from `create_app()` attaches:
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: SAMEORIGIN`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: geolocation=(), microphone=(), camera=()`
+- `Cross-Origin-Opener-Policy: same-origin`
+
+## Supported Releases
+| Version | Status |
+|---|---|
+| `1.2.x` (`main`) | Active Maintenance |
+| `< 1.0.0` | Unsupported |

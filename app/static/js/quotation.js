@@ -1,4 +1,7 @@
-/* VendorBridge — Dynamic RFQ Builder & Vendor Quote Total Calculator */
+/**
+ * VendorBridge — Dynamic RFQ Builder & Vendor Quote Total Calculator
+ * Wires dynamic product row templates and vendor bid calculation.
+ */
 (function () {
   document.addEventListener('DOMContentLoaded', function () {
     // 1. Dynamic RFQ Line Items (create_request.html)
@@ -59,20 +62,9 @@
           subtotal += lineTotal;
           if (lineCell) lineCell.textContent = lineTotal.toFixed(2);
         });
-        const taxRate = Math.max(0, parseFloat((quoteForm.querySelector('[name="tax_rate"]') || {}).value || '0') || 0);
-        const discount = Math.max(0, parseFloat((quoteForm.querySelector('[name="discount_amount"]') || {}).value || '0') || 0);
-        const shipping = Math.max(0, parseFloat((quoteForm.querySelector('[name="shipping_cost"]') || {}).value || '0') || 0);
-        const taxable = Math.max(0, subtotal - Math.min(subtotal, discount));
-        const tax = taxable * (taxRate / 100);
-        const grand = taxable + tax + shipping;
-
-        const setTxt = function (id, val) {
-          const el = document.getElementById(id);
-          if (el) el.textContent = val.toFixed(2);
-        };
-        setTxt('quoteSubtotalPreview', subtotal);
-        setTxt('quoteTaxPreview', tax);
-        setTxt('quoteGrandPreview', grand);
+        if (window.VBComputeFinancialSummary) {
+          window.VBComputeFinancialSummary(quoteForm, subtotal, { subtotal: 'quoteSubtotalPreview', tax: 'quoteTaxPreview', grand: 'quoteGrandPreview' });
+        }
       };
 
       quoteForm.addEventListener('input', recalcQuote);

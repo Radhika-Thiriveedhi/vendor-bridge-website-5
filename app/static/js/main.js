@@ -5,7 +5,8 @@
     const sidebar = document.getElementById('appSidebar');
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener('click', function () {
-        sidebar.classList.toggle('open');
+        const isOpen = sidebar.classList.toggle('open');
+        toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       });
     }
 
@@ -17,6 +18,14 @@
           evt.preventDefault();
         }
       });
+    });
+
+    // Close mobile sidebar gracefully when Escape is pressed
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+      }
     });
 
     // Poll unread notification counter for authenticated users
@@ -37,3 +46,24 @@
     }
   });
 })();
+
+/** Shared tax, clamped-discount, shipping calculator & summary preview formatter. */
+window.VBComputeFinancialSummary = function (form, subtotal, ids) {
+  const getVal = function (name) {
+    const el = form.querySelector('[name="' + name + '"]');
+    return Math.max(0, parseFloat(el ? el.value : '0') || 0);
+  };
+  const taxRate = getVal('tax_rate');
+  const discount = getVal('discount_amount');
+  const shipping = getVal('shipping_cost');
+  const taxable = Math.max(0, subtotal - Math.min(subtotal, discount));
+  const tax = taxable * (taxRate / 100);
+  const grand = taxable + tax + shipping;
+  const setTxt = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = (Number.isFinite(val) ? val : 0).toFixed(2);
+  };
+  setTxt(ids.subtotal, subtotal);
+  setTxt(ids.tax, tax);
+  setTxt(ids.grand, grand);
+};

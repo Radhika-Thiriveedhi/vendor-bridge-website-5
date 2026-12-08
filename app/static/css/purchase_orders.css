@@ -42,3 +42,20 @@
     box-shadow: none !important;
   }
 }
+
+.vb-po-summary-box {
+  position: sticky;
+  top: 1.25rem;
+}
+
+@media print {
+  .vb-po-summary-box, table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+.vb-print-sheet table th {
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}

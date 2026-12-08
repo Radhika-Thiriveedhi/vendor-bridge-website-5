@@ -3,7 +3,8 @@
 from flask import abort
 from flask_login import current_user
 
-from app.models.vendor import BusinessVendor
+from app.models.vendor import BusinessVendor, Vendor
+from extensions import db
 
 
 def get_current_business(user=None):
@@ -36,8 +37,8 @@ def ensure_business_record_access(record_business_id: int, user=None) -> None:
         abort(403)
 
 
-def can_view_rfq(rfq, user=None) -> bool:
-    """Enforce business isolation and explicit vendor invitation checks for RFQs."""
+def _can_party_access(entity_business_id: int, vendor_predicate, user=None) -> bool:
+    """Evaluate buyer-tenant or vendor-specific access uniformly for procurement entities."""
     target = user or current_user
     if not target or not getattr(target, "is_authenticated", False):
         return False
@@ -45,55 +46,30 @@ def can_view_rfq(rfq, user=None) -> bool:
         return True
     if target.role in ("business_owner", "purchase_manager"):
         business = get_current_business(target)
-        return business is not None and rfq.business_id == business.id
+        return business is not None and entity_business_id == business.id
     if target.role == "vendor" and target.vendor_profile:
-        return rfq.is_vendor_invited(target.vendor_profile.id)
+        return bool(vendor_predicate(target.vendor_profile))
     return False
+
+
+def can_view_rfq(rfq, user=None) -> bool:
+    """Enforce business isolation and explicit vendor invitation checks for RFQs."""
+    return _can_party_access(rfq.business_id, lambda v: rfq.is_vendor_invited(v.id), user)
 
 
 def can_view_quotation(quotation, user=None) -> bool:
     """Enforce that only the owning business, submitting vendor, or admin can view a quote."""
-    target = user or current_user
-    if not target or not getattr(target, "is_authenticated", False):
-        return False
-    if target.role == "admin":
-        return True
-    if target.role in ("business_owner", "purchase_manager"):
-        business = get_current_business(target)
-        return business is not None and quotation.business_id == business.id
-    if target.role == "vendor" and target.vendor_profile:
-        return quotation.vendor_id == target.vendor_profile.id
-    return False
+    return _can_party_access(quotation.business_id, lambda v: quotation.vendor_id == v.id, user)
 
 
 def can_view_purchase_order(order, user=None) -> bool:
     """Enforce that only the owning business, assigned vendor, or admin can view a PO."""
-    target = user or current_user
-    if not target or not getattr(target, "is_authenticated", False):
-        return False
-    if target.role == "admin":
-        return True
-    if target.role in ("business_owner", "purchase_manager"):
-        business = get_current_business(target)
-        return business is not None and order.business_id == business.id
-    if target.role == "vendor" and target.vendor_profile:
-        return order.vendor_id == target.vendor_profile.id and order.status != "draft"
-    return False
+    return _can_party_access(order.business_id, lambda v: order.vendor_id == v.id and order.status != "draft", user)
 
 
 def can_view_delivery(delivery, user=None) -> bool:
     """Enforce delivery visibility between the buyer business, assigned vendor, and admin."""
-    target = user or current_user
-    if not target or not getattr(target, "is_authenticated", False):
-        return False
-    if target.role == "admin":
-        return True
-    if target.role in ("business_owner", "purchase_manager"):
-        business = get_current_business(target)
-        return business is not None and delivery.business_id == business.id
-    if target.role == "vendor" and target.vendor_profile:
-        return delivery.vendor_id == target.vendor_profile.id
-    return False
+    return _can_party_access(delivery.business_id, lambda v: delivery.vendor_id == v.id, user)
 
 
 def can_access_vendor_profile(vendor, user=None) -> bool:
@@ -109,13 +85,44 @@ def can_access_vendor_profile(vendor, user=None) -> bool:
         business = get_current_business(target)
         if not business:
             return False
-        if vendor.created_by_business_id == business.id:
+        if vendor.created_by_business_id == business.id or (vendor.is_verified and vendor.status == "active"):
             return True
-        if vendor.is_verified and vendor.status == "active":
-            return True
-        link = BusinessVendor.query.filter_by(business_id=business.id, vendor_id=vendor.id).first()
-        return link is not None
+        return BusinessVendor.query.filter_by(business_id=business.id, vendor_id=vendor.id).first() is not None
     return False
+
+
+def get_accessible_vendor_or_404(vendor_id: int) -> tuple[Vendor, object]:
+    """Fetch vendor by ID or abort 404/403 based on caller access."""
+    vendor = db.session.get(Vendor, vendor_id)
+    if not vendor:
+        abort(404)
+    if not can_access_vendor_profile(vendor):
+        abort(403)
+    return vendor, get_current_business()
+
+
+def query_role_scoped_records(model_cls, vendor_filter_fn=None, extra_vendor_clause=None, user=None):
+    """Fetch model rows scoped by buyer business, vendor predicate, or admin role."""
+    target = user or current_user
+    if target.role in ("business_owner", "purchase_manager"):
+        business = get_current_business(target)
+        return (
+            model_cls.query.filter_by(business_id=business.id)
+            .order_by(model_cls.created_at.desc())
+            .all()
+            if business
+            else []
+        )
+    if target.role == "vendor" and target.vendor_profile:
+        if vendor_filter_fn is not None:
+            return vendor_filter_fn(target.vendor_profile)
+        q = model_cls.query.filter_by(vendor_id=target.vendor_profile.id)
+        if extra_vendor_clause is not None:
+            q = q.filter(extra_vendor_clause)
+        return q.order_by(model_cls.created_at.desc()).all()
+    if target.role == "admin":
+        return model_cls.query.order_by(model_cls.created_at.desc()).all()
+    abort(403)
 
 
 def can_approve_purchase_order(user=None) -> bool:
